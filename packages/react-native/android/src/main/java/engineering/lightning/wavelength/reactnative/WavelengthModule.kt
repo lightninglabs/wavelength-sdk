@@ -57,7 +57,7 @@ class WavelengthModule(reactContext: ReactApplicationContext) :
   // passkeyCreate runs a WebAuthn registration through Credential Manager,
   // which consumes and produces the standard WebAuthn JSON verbatim.
   override fun passkeyCreate(requestJson: String, promise: Promise) {
-    val activity = currentActivity
+    val activity = reactApplicationContext.currentActivity
     if (activity == null) {
       promise.reject(ERROR_CODE, "passkey ceremony requires a foreground activity")
       return
@@ -94,7 +94,7 @@ class WavelengthModule(reactContext: ReactApplicationContext) :
 
   // passkeyGet runs a WebAuthn assertion through Credential Manager.
   override fun passkeyGet(requestJson: String, promise: Promise) {
-    val activity = currentActivity
+    val activity = reactApplicationContext.currentActivity
     if (activity == null) {
       promise.reject(ERROR_CODE, "passkey ceremony requires a foreground activity")
       return
