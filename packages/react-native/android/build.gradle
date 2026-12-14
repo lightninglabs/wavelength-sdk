@@ -28,12 +28,21 @@ android {
   }
 }
 
+// AGP 9 rejects a local .aar as a library dependency, so the binding is resolved
+// by name from libs/, a repository every project of the app needs to see.
+def bindingsDir = file("libs")
+rootProject.allprojects {
+  repositories {
+    flatDir { dirs bindingsDir }
+  }
+}
+
 dependencies {
   implementation "com.facebook.react:react-android"
   // The gomobile-generated bindings. Not shipped in the npm package, so they
   // must be staged before a Gradle build; the package README has the steps, and
   // a wavelength-sdk checkout can run scripts/fetch-bindings.sh.
-  api files("libs/Wavewalletdk.aar")
+  api(name: "Wavewalletdk", ext: "aar")
   // Passkeys: Credential Manager plus its Play services provider binding.
   implementation "androidx.credentials:credentials:1.6.0"
   implementation "androidx.credentials:credentials-play-services-auth:1.6.0"
