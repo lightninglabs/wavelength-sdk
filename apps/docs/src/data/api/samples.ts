@@ -123,7 +123,7 @@ function decodeBase64Sample(value: string): string {
  * assigned a string literal, and bytes fields render as a []byte conversion
  * of the decoded sample. Covers the value shapes that appear in
  * API_SAMPLES: strings, enum strings, bytes strings, numbers, booleans, and
- * string arrays.
+ * nested or repeated messages.
  */
 function goValue(value: unknown, protoType?: string): string {
   if (typeof value === 'string') {
@@ -139,7 +139,15 @@ function goValue(value: unknown, protoType?: string): string {
     return String(value);
   }
   if (Array.isArray(value)) {
-    return `[]string{${value.map((v) => goValue(v)).join(', ')}}`;
+    const element = protoType && apiDoc.messages[protoType] ? `*wavewalletrpc.${protoType}` : 'string';
+    return `[]${element}{${value.map((v) => goValue(v, protoType)).join(', ')}}`;
+  }
+  if (value && typeof value === 'object' && protoType && apiDoc.messages[protoType]) {
+    const fields = apiDoc.messages[protoType].fields;
+    const entries = Object.entries(value).map(([key, v]) =>
+      `${goFieldName(key)}: ${goValue(v, fields.find((f) => f.name === key)?.type)}`,
+    );
+    return `&wavewalletrpc.${protoType}{${entries.join(', ')}}`;
   }
   throw new Error(`goValue: unsupported sample value ${JSON.stringify(value)}`);
 }
@@ -168,7 +176,14 @@ function pythonValue(value: unknown, protoType?: string): string {
     return value ? 'True' : 'False';
   }
   if (Array.isArray(value)) {
-    return `[${value.map((v) => pythonValue(v)).join(', ')}]`;
+    return `[${value.map((v) => pythonValue(v, protoType)).join(', ')}]`;
+  }
+  if (value && typeof value === 'object' && protoType && apiDoc.messages[protoType]) {
+    const fields = apiDoc.messages[protoType].fields;
+    const entries = Object.entries(value).map(([key, v]) =>
+      `${key}=${pythonValue(v, fields.find((f) => f.name === key)?.type)}`,
+    );
+    return `wallet_pb2.${protoType}(${entries.join(', ')})`;
   }
   throw new Error(`pythonValue: unsupported sample value ${JSON.stringify(value)}`);
 }

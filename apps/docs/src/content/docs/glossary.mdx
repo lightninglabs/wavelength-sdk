@@ -33,11 +33,11 @@ Esplora is a REST API for querying Bitcoin chain data and UTXOs. Wavelength's `l
 
 ## Lightning receive
 
-A Lightning receive brings value into your Ark wallet over Lightning through an atomic swap. When you create a Lightning invoice, the swap server and operator set up a vHTLC; once a payer settles the invoice, you claim the locked funds as Ark balance. See [Lightning payments = swaps](/concepts/lightning-payments-are-swaps/) and [Receive a Lightning payment](/guides/receive-a-lightning-payment/).
+A Lightning receive brings value into your Ark wallet over Lightning through an atomic swap. When you create a Lightning invoice, the swap server and operator set up a vHTLC; once a payer settles the invoice, you claim the locked funds as Ark balance. See [Lightning swaps and channels](/concepts/lightning-payments-are-swaps/) and [Receive a Lightning payment](/guides/receive-a-lightning-payment/).
 
 ## Lightning send
 
-A Lightning send moves value out of your Ark wallet over Lightning through an atomic swap. You fund a vHTLC from your Ark balance; the swap server pays the destination invoice and claims the vHTLC once Lightning settlement reveals the preimage. See [Lightning payments = swaps](/concepts/lightning-payments-are-swaps/) and [Send a payment](/guides/send-a-payment/).
+A Lightning send moves value out of your Ark wallet over Lightning through an atomic swap. You fund a vHTLC from your Ark balance; the swap server pays the destination invoice and claims the vHTLC once Lightning settlement reveals the preimage. See [Lightning swaps and channels](/concepts/lightning-payments-are-swaps/) and [Send a payment](/guides/send-a-payment/).
 
 ## Mailbox
 
@@ -45,7 +45,7 @@ The mailbox is the operator's asynchronous message channel for events that the w
 
 ## OOR (out-of-round)
 
-OOR (out-of-round) transfers move VTXOs between owners without waiting for the next batch round. They are the mechanism behind instant off-chain Ark payments and vHTLC funding or claiming. OOR is an advanced topic; Wavelength handles OOR transfers internally and detailed protocol coverage is deferred to a later docs pass. See [Lightning payments = swaps](/concepts/lightning-payments-are-swaps/) for how OOR funds and claims a vHTLC.
+OOR (out-of-round) transfers move VTXOs between owners without waiting for the next batch round. They are the mechanism behind instant off-chain Ark payments and vHTLC funding or claiming. OOR is an advanced topic; Wavelength handles OOR transfers internally and detailed protocol coverage is deferred to a later docs pass. See [Lightning swaps and channels](/concepts/lightning-payments-are-swaps/) for how OOR funds and claims a vHTLC.
 
 ## Operator (ASP)
 
@@ -69,7 +69,7 @@ Unilateral exit is the emergency fallback for withdrawing Ark funds without oper
 
 ## vHTLC
 
-A vHTLC (virtual HTLC) is an Ark output whose taproot script encodes hashlock-and-timelock logic similar to a Lightning HTLC, but settled inside Ark rather than on the Bitcoin base layer. Lightning receives and sends both pivot on a vHTLC: the payer and receiver keys, operator key, payment hash, and timelocks determine who can claim or refund the output cooperatively off-chain or, as a last resort, unilaterally on-chain. See [Lightning payments = swaps](/concepts/lightning-payments-are-swaps/).
+A vHTLC (virtual HTLC) is an Ark output whose taproot script encodes hashlock-and-timelock logic similar to a Lightning HTLC, but settled inside Ark rather than on the Bitcoin base layer. Lightning receives and sends both pivot on a vHTLC: the payer and receiver keys, operator key, payment hash, and timelocks determine who can claim or refund the output cooperatively off-chain or, as a last resort, unilaterally on-chain. See [Lightning swaps and channels](/concepts/lightning-payments-are-swaps/).
 
 ## VTXO
 

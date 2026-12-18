@@ -1,13 +1,13 @@
 ---
-title: Lightning payments = swaps
-description: How Wavelength sends and receives Lightning as Lightning↔Ark atomic swaps.
+title: Lightning swaps and channels
+description: How to send and receive Lightning payments with atomic swaps or an Ark channel.
 ---
 
 import Callout from '~/components/mdx/Callout.astro';
 
 ## Receiving over Lightning
 
-Receiving Lightning does not mean opening a channel in your app. Wavelength routes inbound payments through an atomic swap that moves value **from Lightning into Ark**. You do **not** open or manage Lightning channels. Instead, `receive()` asks the **swap server** to act as a bridge.
+The default `receive()` flow uses a swap to move value **from Lightning into Ark**. The swap server handles the Lightning side, so your app can receive payments without opening a channel. For an opt-in channel payment, see [Ark channels](#ark-channels).
 
 The flow, at a high level:
 
@@ -19,12 +19,12 @@ The flow, at a high level:
 The vHTLC is a taproot output with the same hashlock/timelock structure as a Lightning HTLC, but settled inside Ark. Until the claim completes, the receive shows up as pending inbound balance and a receive activity entry in phases like `waiting_for_payment` and `settling`.
 
 <Callout type="note">
-Wavelength Lightning receive is swap-backed. There is no inbound channel capacity to pre-fund, but swap server liquidity and operator liveness still matter for how quickly funding appears.
+The default receive flow is swap-backed. There is no inbound channel capacity to pre-fund, but swap server liquidity and operator liveness still matter for how quickly funding appears.
 </Callout>
 
 ## Sending over Lightning
 
-Sending to a Lightning invoice works the same way in reverse: Ark value funds a vHTLC, and the swap server pays the invoice on Lightning once the Ark side is claimable. The swap moves value **from Ark out to Lightning**. Again, this is not a channel payment.
+Sending to a Lightning invoice works the same way in reverse: Ark value funds a vHTLC, and the swap server pays the invoice on Lightning once the Ark side is claimable. The swap moves value **from Ark out to Lightning**.
 
 The flow:
 
@@ -36,6 +36,12 @@ The flow:
 Outbound Lightning therefore consumes confirmed balance (and shows pending outbound balance while the swap runs). The **SendRail** on a prepared send is `'lightning'` when the invoice path is selected.
 
 On-chain sends (`onchainAddress`) and cooperative leaves are separate rails; only invoice payments use the swap server.
+
+## Ark channels
+
+With [Ark channels enabled](/reference/wavelength-core/#promoteVTXO), you can move part of your Ark balance into a private channel and use it for multiple payments. `payOnActiveChannel()` spends from that channel and makes room for incoming payments. `receiveOnActiveChannel()` creates an invoice against existing inbound liquidity. Keep the wallet running until the payment arrives.
+
+Use [`wavecli channel`](/cli/channel/) to inspect channels or close one cooperatively for fresh VTXOs.
 
 ## Pending & refunds
 

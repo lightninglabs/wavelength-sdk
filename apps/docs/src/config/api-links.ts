@@ -13,6 +13,10 @@ const pagePaths: Record<ReferencePage, string> = {
 };
 
 const coreSymbols = [
+  'EmbeddedWalletClient', 'lookupReceive', 'promoteVTXO', 'payOnActiveChannel',
+  'receiveOnActiveChannel', 'refresh', 'previewUnilateralExit', 'newAssetBoardingAddress',
+  'listAssetBoardingAddresses', 'syncAssetDeposits', 'listAssetDeposits',
+  'boardAssetDeposit', 'claimAssetDeposit',
   'RuntimeConfig', 'Network', 'WavelengthClient', 'ExternalSeedWalletClient',
   'ready', 'start', 'startExternalSeedWallet', 'ExternalSeedWalletRequest',
   'ExternalSeedWalletOpenResult', 'stop',
@@ -86,6 +90,30 @@ addTargets('react-native', nativeSymbols);
 // than as standalone ApiSymbol sections. Their links still land at the most
 // relevant definition instead of silently becoming plain code.
 const inlineTypeOwners: Record<string, string> = {
+  EmbeddedWalletOperations: 'EmbeddedWalletClient',
+  LookupReceiveRequest: 'lookupReceive',
+  LookupReceiveResult: 'lookupReceive',
+  LightningReceiptReference: 'receive',
+  ChannelReceiveRequest: 'receiveOnActiveChannel',
+  PromoteVTXORequest: 'promoteVTXO',
+  PromoteVTXOResult: 'promoteVTXO',
+  PayOnActiveChannelRequest: 'payOnActiveChannel',
+  PayOnActiveChannelResult: 'payOnActiveChannel',
+  RefreshRequest: 'refresh',
+  RefreshResult: 'refresh',
+  RefreshFeeEstimate: 'refresh',
+  CooperativeExitBatchRequest: 'exitBatch',
+  CooperativeExitBatchResult: 'exitBatch',
+  ExitBatchInputResult: 'exitBatch',
+  ExitBatchOutcome: 'exitBatch',
+  UnilateralExitPreview: 'previewUnilateralExit',
+  UnilateralExitTarget: 'previewUnilateralExit',
+  NewAssetBoardingAddressRequest: 'newAssetBoardingAddress',
+  AssetBoardingAddress: 'newAssetBoardingAddress',
+  AssetDeposit: 'listAssetDeposits',
+  AssetUnits: 'listAssetDeposits',
+  BoardAssetDepositRequest: 'boardAssetDeposit',
+  ClaimAssetDepositRequest: 'claimAssetDeposit',
   WalletEngineOptions: 'createWalletEngine',
   WebWalletEngineOptions: 'createWebWalletEngine',
   NativeWalletEngineOptions: 'createNativeWalletEngine',

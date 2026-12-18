@@ -11,13 +11,22 @@
         "PrepareSend",
         "Send",
         "Recv",
+        "LookupRecv",
+        "RecvOnActiveChannel",
         "List",
         "Deposit",
         "Balance",
         "Status",
+        "Refresh",
         "GetExitPlan",
+        "PreviewUnilateralExit",
+        "ExportExit",
+        "ExportExits",
         "SweepWallet",
         "Exit",
+        "ExitBatch",
+        "SubmitExitBatch",
+        "ResolveExitBatch",
         "ExitStatus",
         "ExitSummary",
         "SubscribeWallet"
@@ -137,6 +146,62 @@
       ]
     },
     {
+      "name": "LookupRecv",
+      "slug": "lookup-recv",
+      "service": "WalletService",
+      "comment": "LookupRecv returns the result of an earlier Recv made with the same\nrequest_id: the same invoice, entry, and credit_receive fields. The\nentry identifies the receive; read List or SubscribeWallet for its\ncurrent status. LookupRecv only reads and never creates a receive. It\nwaits for a Recv still in flight under the same request_id, so\nNotFound means no pending or completed receive exists, and none is\nbeing created, under the ID. A sub-floor (credit) receive that failed\nalso reads as NotFound, and a Recv retried under its ID may fail, so\nstart any new receive under a fresh request_id.",
+      "requestType": "LookupRecvRequest",
+      "responseType": "RecvResponse",
+      "requestStream": false,
+      "responseStream": false,
+      "rest": {
+        "method": "POST",
+        "path": "/v1/wallet/lookup-recv"
+      },
+      "referencedTypes": [
+        "WalletEntry",
+        "EntryKind",
+        "EntryStatus",
+        "WalletEntryRequest",
+        "LightningInvoiceRequest",
+        "OnchainAddressRequest",
+        "ArkAddressRequest",
+        "WalletEntryProgress",
+        "WalletEntryPhase",
+        "ScheduledBatchWindow",
+        "EntryFailureCode",
+        "CreditReceive"
+      ]
+    },
+    {
+      "name": "RecvOnActiveChannel",
+      "slug": "recv-on-active-channel",
+      "service": "WalletService",
+      "comment": "RecvOnActiveChannel requires an existing Ark channel with inbound\nliquidity. Never creates a channel or falls back to a swap or credit.",
+      "requestType": "RecvRequest",
+      "responseType": "RecvResponse",
+      "requestStream": false,
+      "responseStream": false,
+      "rest": {
+        "method": "POST",
+        "path": "/v1/wallet/recv-on-active-channel"
+      },
+      "referencedTypes": [
+        "WalletEntry",
+        "EntryKind",
+        "EntryStatus",
+        "WalletEntryRequest",
+        "LightningInvoiceRequest",
+        "OnchainAddressRequest",
+        "ArkAddressRequest",
+        "WalletEntryProgress",
+        "WalletEntryPhase",
+        "ScheduledBatchWindow",
+        "EntryFailureCode",
+        "CreditReceive"
+      ]
+    },
+    {
       "name": "List",
       "slug": "list",
       "service": "WalletService",
@@ -229,6 +294,23 @@
       ]
     },
     {
+      "name": "Refresh",
+      "slug": "refresh",
+      "service": "WalletService",
+      "comment": "Refresh re-issues VTXOs into a new batch, resetting their expiry.\n\nA VTXO whose batch expiry has passed holds no spendable value until\nit has been re-issued, so a wallet that was offline through its\nrefresh window reports a zero balance with funds still recoverable\nbehind it. This is the verb that recovers them: it accepts expired\nVTXOs as well as live ones, forfeiting each into an ordinary round.\n\nWith no selection it refreshes every VTXO that needs it. dry_run\npreviews the operator fee without queuing anything, which is what a\ncaller should show a user before spending their money on a round.",
+      "requestType": "RefreshRequest",
+      "responseType": "RefreshResponse",
+      "requestStream": false,
+      "responseStream": false,
+      "rest": {
+        "method": "POST",
+        "path": "/v1/wallet/refresh"
+      },
+      "referencedTypes": [
+        "RefreshFeeEstimate"
+      ]
+    },
+    {
       "name": "GetExitPlan",
       "slug": "get-exit-plan",
       "service": "WalletService",
@@ -245,6 +327,68 @@
         "ExitPlanEntry",
         "ExitJobStatus",
         "ExitInfeasibilityReason"
+      ]
+    },
+    {
+      "name": "PreviewUnilateralExit",
+      "slug": "preview-unilateral-exit",
+      "service": "WalletService",
+      "comment": "PreviewUnilateralExit quotes the selected targets as a single wallet\noperation. It never derives addresses, leases coins or starts jobs.",
+      "requestType": "GetExitPlanRequest",
+      "responseType": "PreviewUnilateralExitResponse",
+      "requestStream": false,
+      "responseStream": false,
+      "rest": {
+        "method": "POST",
+        "path": "/v1/wallet/unilateral-exit/preview"
+      },
+      "referencedTypes": [
+        "UnilateralExitTarget",
+        "ExitJobStatus",
+        "ExitInfeasibilityReason",
+        "UnilateralExitFundingAction"
+      ]
+    },
+    {
+      "name": "ExportExit",
+      "slug": "export-exit",
+      "service": "WalletService",
+      "comment": "ExportExit exports signed ancestry for externally funded broadcasting.\nIt does not start an exit. A destination opts into a signed final sweep.",
+      "requestType": "ExportExitRequest",
+      "responseType": "ExportExitResponse",
+      "requestStream": false,
+      "responseStream": false,
+      "rest": {
+        "method": "POST",
+        "path": "/v1/wallet/exit-export"
+      },
+      "referencedTypes": [
+        "ExitAncestryTransaction",
+        "ExitAncestryInput",
+        "ExitCommitmentSweep",
+        "ExitFinalSweep"
+      ]
+    },
+    {
+      "name": "ExportExits",
+      "slug": "export-exits",
+      "service": "WalletService",
+      "comment": "ExportExits exports several targets with shared ancestry included once.",
+      "requestType": "ExportExitsRequest",
+      "responseType": "ExportExitsResponse",
+      "requestStream": false,
+      "responseStream": false,
+      "rest": {
+        "method": "POST",
+        "path": "/v1/wallet/exits-export"
+      },
+      "referencedTypes": [
+        "ExportExitRequest",
+        "ExitExportTarget",
+        "ExitFinalSweep",
+        "ExitAncestryTransaction",
+        "ExitAncestryInput",
+        "ExitCommitmentSweep"
       ]
     },
     {
@@ -279,6 +423,62 @@
       },
       "referencedTypes": [
         "ExitMode"
+      ]
+    },
+    {
+      "name": "ExitBatch",
+      "slug": "exit-batch",
+      "service": "WalletService",
+      "comment": "ExitBatch submits the exact selection in one cooperative leave request.\nIt never starts unilateral exit. Results describe local admission, not\nconfirmation. Unknown outcomes must be reconciled, never blindly retried.",
+      "requestType": "ExitBatchRequest",
+      "responseType": "ExitBatchResponse",
+      "requestStream": false,
+      "responseStream": false,
+      "rest": {
+        "method": "POST",
+        "path": "/v1/wallet/exit-batch"
+      },
+      "referencedTypes": [
+        "ExitBatchInputResult",
+        "ExitBatchOutcome"
+      ]
+    },
+    {
+      "name": "SubmitExitBatch",
+      "slug": "submit-exit-batch",
+      "service": "WalletService",
+      "comment": "SubmitExitBatch queues one cooperative exit under a single-use ID.\nAn older daemon rejects this method before performing any action.",
+      "requestType": "SubmitExitBatchRequest",
+      "responseType": "ExitBatchResponse",
+      "requestStream": false,
+      "responseStream": false,
+      "rest": {
+        "method": "POST",
+        "path": "/v1/wallet/exit-batch/submit"
+      },
+      "referencedTypes": [
+        "ExitBatchRequest",
+        "ExitBatchInputResult",
+        "ExitBatchOutcome"
+      ]
+    },
+    {
+      "name": "ResolveExitBatch",
+      "slug": "resolve-exit-batch",
+      "service": "WalletService",
+      "comment": "ResolveExitBatch returns the original admission or permanently closes\nan unused ID. A late submission under a closed ID cannot move funds.",
+      "requestType": "ResolveExitBatchRequest",
+      "responseType": "ResolveExitBatchResponse",
+      "requestStream": false,
+      "responseStream": false,
+      "rest": {
+        "method": "POST",
+        "path": "/v1/wallet/exit-batch/resolve"
+      },
+      "referencedTypes": [
+        "ExitBatchResponse",
+        "ExitBatchInputResult",
+        "ExitBatchOutcome"
       ]
     },
     {
@@ -492,6 +692,30 @@
           "optional": false,
           "oneof": null,
           "comment": "recovered_oor_events is the number of OOR recipient events processed\nduring recovery."
+        },
+        {
+          "name": "recovered_vhtlcs",
+          "type": "uint32",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "Recovery counts for validated swapserver rows and daemon jobs."
+        },
+        {
+          "name": "recovered_vhtlc_refunds",
+          "type": "uint32",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "recovered_vhtlc_refunds counts outgoing swap refunds scheduled for\nrecovery. The refund may still be pending."
+        },
+        {
+          "name": "recovered_vhtlc_claims",
+          "type": "uint32",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "recovered_vhtlc_claims counts incoming swap claims scheduled for\nrecovery. The claim may still be pending."
         }
       ]
     },
@@ -549,7 +773,7 @@
           "repeated": false,
           "optional": false,
           "oneof": null,
-          "comment": "amt_sat is required for onchain sends. For onchain sends amt_sat\nmust be strictly positive unless sweep_all is set, in which case\nit must be zero. For invoice sends amt_sat is ignored: v1 requires\nan amount-bearing BOLT-11 invoice; amountless invoices are rejected\nat the wallet layer until plumbing for caller-supplied amounts\nlands in the swap subserver."
+          "comment": "amt_sat is positive for bounded onchain sends and amountless invoices.\nZero uses a fixed invoice's signed amount, or onchain sweep_all.\nA supplied amount cannot replace a fixed invoice's signed amount."
         },
         {
           "name": "note",
@@ -1126,6 +1350,14 @@
           "optional": false,
           "oneof": null,
           "comment": "memo is the optional human-readable memo to embed in the invoice."
+        },
+        {
+          "name": "request_id",
+          "type": "string",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "request_id is an optional caller-chosen key for this receive, such as\na UUID. The daemon stores it with the invoice it creates. Repeating\nRecv with the same request_id and the same amt_sat and memo returns\nthe original result instead of a new invoice; different parameters\nare rejected with AlreadyExists. Use LookupRecv to read the result\nwithout creating anything."
         }
       ]
     },
@@ -1186,6 +1418,20 @@
           "optional": false,
           "oneof": null,
           "comment": "payment_hash is the hex-encoded payment hash of the server-owned\nreceive invoice."
+        }
+      ]
+    },
+    "LookupRecvRequest": {
+      "name": "LookupRecvRequest",
+      "comment": "LookupRecvRequest names the request_id of an earlier Recv.",
+      "fields": [
+        {
+          "name": "request_id",
+          "type": "string",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "request_id is the key the caller passed to Recv."
         }
       ]
     },
@@ -1625,6 +1871,88 @@
         }
       ]
     },
+    "RefreshRequest": {
+      "name": "RefreshRequest",
+      "comment": "RefreshRequest selects the VTXOs to re-issue for\nWalletService.Refresh.",
+      "fields": [
+        {
+          "name": "outpoints",
+          "type": "string",
+          "repeated": true,
+          "optional": false,
+          "oneof": null,
+          "comment": "outpoints lists specific VTXOs to refresh, each \"txid:index\". Empty\nrefreshes every VTXO that needs it, which is what a background\nmaintenance pass wants; naming outpoints is for a UI acting on a\nselection the user made."
+        },
+        {
+          "name": "dry_run",
+          "type": "bool",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "dry_run previews the operator fee and the selection without queuing\nthe refresh."
+        }
+      ]
+    },
+    "RefreshResponse": {
+      "name": "RefreshResponse",
+      "comment": "RefreshResponse reports what WalletService.Refresh queued, or would\nqueue for a dry run.",
+      "fields": [
+        {
+          "name": "queued_outpoints",
+          "type": "string",
+          "repeated": true,
+          "optional": false,
+          "oneof": null,
+          "comment": "queued_outpoints lists the VTXOs queued for refresh, each\n\"txid:index\". On a dry run these are the ones that would be queued."
+        },
+        {
+          "name": "dry_run",
+          "type": "bool",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "dry_run echoes whether this was a preview, so a caller reading only\nthe response can tell a preview from a real queue."
+        },
+        {
+          "name": "fee_estimate",
+          "type": "RefreshFeeEstimate",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "fee_estimate is the advisory operator-fee preview for the selection.\nPopulated on a dry run with a non-empty selection. The binding fee is\nset by the server-issued quote when the round seals and may differ."
+        }
+      ]
+    },
+    "RefreshFeeEstimate": {
+      "name": "RefreshFeeEstimate",
+      "comment": "RefreshFeeEstimate is what a refresh is expected to cost. It carries\nthe daemon's summary fields with their presence semantics intact; the\nper-outpoint breakdown stays on the daemon surface, which is where a\ndrill-down belongs.",
+      "fields": [
+        {
+          "name": "estimated_total_fee_sat",
+          "type": "int64",
+          "repeated": false,
+          "optional": true,
+          "oneof": null,
+          "comment": "estimated_total_fee_sat is the advisory total operator fee for the\nselection. Explicit presence, and deliberately so: the field is\nabsent rather than zero whenever the estimate degraded, so a missing\nnumber can not be misread as a free refresh."
+        },
+        {
+          "name": "free_refresh_eligible",
+          "type": "bool",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "free_refresh_eligible is true when every selected VTXO is inside the\noperator's advertised free-refresh window, so refreshing exactly\nthis selection is expected to seal with all fees waived. The waiver\nis all-or-nothing per round: batching this selection with boarding\nor leave inputs forfeits it."
+        },
+        {
+          "name": "estimate_error",
+          "type": "string",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "estimate_error is non-empty when the operator quotes could not be\nfetched. The preview is still returned so a dry run keeps working as\na validity probe; when this is set, treat the total as absent unless\nfree_refresh_eligible is true, since the waiver is computed locally."
+        }
+      ]
+    },
     "GetExitPlanRequest": {
       "name": "GetExitPlanRequest",
       "comment": "GetExitPlanRequest lists the VTXO outpoints to preview for unilateral exit\nvia WalletService.GetExitPlan.",
@@ -1644,6 +1972,22 @@
           "optional": false,
           "oneof": null,
           "comment": "conf_target selects the fee-estimation target in blocks. Zero uses\nthe daemon's default unroll confirmation target."
+        },
+        {
+          "name": "sweep_address",
+          "type": "string",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "sweep_address is an optional final payout address on the wallet's\nnetwork."
+        },
+        {
+          "name": "fee_rate_sat_per_vbyte",
+          "type": "int64",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "fee_rate_sat_per_vbyte overrides the automatic rate when positive."
         }
       ]
     },
@@ -1690,6 +2034,22 @@
           "optional": false,
           "oneof": null,
           "comment": "total_recommended_funding_sat is the summed recommended funding across\nentries."
+        },
+        {
+          "name": "sweep_address",
+          "type": "string",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "sweep_address echoes the validated final payout address, if supplied."
+        },
+        {
+          "name": "total_estimated_fee_sat",
+          "type": "int64",
+          "repeated": false,
+          "optional": true,
+          "oneof": null,
+          "comment": "total_estimated_fee_sat sums the estimated costs of individual exits.\nIt can overestimate when several VTXOs share recovery transactions."
         }
       ]
     },
@@ -1824,6 +2184,528 @@
           "optional": false,
           "oneof": null,
           "comment": "round_commitment describes the cooperative round holding this VTXO,\nnaming the outpoint, its lifecycle state, and the round id when one\nhas been stamped. It is set alongside\nEXIT_INFEASIBILITY_REASON_ROUND_COMMITTED and is advisory: the exit\nis still priced and the manual unroll path still performs it, so the\nfunding figures above remain the ones a recovery needs. Empty when\nthe VTXO is not committed to a round."
+        }
+      ]
+    },
+    "PreviewUnilateralExitResponse": {
+      "name": "PreviewUnilateralExitResponse",
+      "comment": "PreviewUnilateralExitResponse quotes a full recovery from its proof graphs\nat the current fee estimate. The estimate assumes each package confirms at\nthe quoted rate. It does not authorize a fee or commit any wallet funds.",
+      "fields": [
+        {
+          "name": "entries",
+          "type": "UnilateralExitTarget",
+          "repeated": true,
+          "optional": false,
+          "oneof": null,
+          "comment": "entries retain request order and report the current per-target job."
+        },
+        {
+          "name": "selected_amount_sat",
+          "type": "int64",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "selected_amount_sat is the sum of known selected VTXO face values,\nincluding refused or completed targets. An unknown target contributes\nzero."
+        },
+        {
+          "name": "estimated_transactions",
+          "type": "uint32",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "estimated_transactions counts distinct parents, fee children and sweeps\nfor viable unfinished targets. Active jobs are priced from their full\nproofs, including confirmed ancestors. This is not a remaining-cost\nestimate."
+        },
+        {
+          "name": "fee_rate_sat_per_vbyte",
+          "type": "int64",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "fee_rate_sat_per_vbyte prices the proof packages and final spends."
+        },
+        {
+          "name": "estimated_network_fee_sat",
+          "type": "int64",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "estimated_network_fee_sat includes wallet-funded and sweep fees."
+        },
+        {
+          "name": "wallet_fee_sat",
+          "type": "int64",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "wallet_fee_sat is the part of the fee paid by the backing wallet."
+        },
+        {
+          "name": "additional_funding_sat",
+          "type": "int64",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "additional_funding_sat is a sufficient single confirmed deposit for\nserial recovery when the existing fee coins cannot fund all quoted\npackages. Zero does not imply manual Unroll admission."
+        },
+        {
+          "name": "funding_action",
+          "type": "UnilateralExitFundingAction",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "funding_action describes the estimated use of confirmed wallet coins."
+        },
+        {
+          "name": "sweep_address",
+          "type": "string",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "sweep_address echoes the validated custom destination, if supplied."
+        }
+      ]
+    },
+    "UnilateralExitTarget": {
+      "name": "UnilateralExitTarget",
+      "comment": "UnilateralExitTarget describes one selected coin and any existing job.",
+      "fields": [
+        {
+          "name": "outpoint",
+          "type": "string",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "Identifies the selected VTXO as txid:index."
+        },
+        {
+          "name": "amount_sat",
+          "type": "int64",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "Face value of the selected VTXO before fees."
+        },
+        {
+          "name": "batch_expiry_height",
+          "type": "int32",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "Absolute expiry height of the selected VTXO's batch."
+        },
+        {
+          "name": "exit_status",
+          "type": "ExitJobStatus",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "Current state of the target's existing exit job."
+        },
+        {
+          "name": "sweep_txid",
+          "type": "string",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "Final sweep transaction ID, when recorded."
+        },
+        {
+          "name": "last_error",
+          "type": "string",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "Most recent error from the target's exit job."
+        },
+        {
+          "name": "admission_error",
+          "type": "string",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "A structural or economic refusal excludes this entry from aggregate\ncosts. Other selected targets can still contribute to the quote."
+        },
+        {
+          "name": "round_commitment",
+          "type": "string",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "A cooperative round currently holds the coin. Manual recovery remains\navailable if the operator cannot complete the round."
+        },
+        {
+          "name": "infeasibility_reason",
+          "type": "ExitInfeasibilityReason",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "infeasibility_reason identifies an economic refusal."
+        }
+      ]
+    },
+    "ExportExitRequest": {
+      "name": "ExportExitRequest",
+      "comment": "ExportExitRequest selects one locally held VTXO for external unrolling.",
+      "fields": [
+        {
+          "name": "outpoint",
+          "type": "string",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "outpoint identifies the target as \"txid:index\"."
+        },
+        {
+          "name": "sweep_address",
+          "type": "string",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "sweep_address optionally includes a presigned final timeout sweep to\nthis Bitcoin address. The sweep pays the full VTXO value and contains\na zero-value P2A anchor for externally funded CPFP after CSV maturity.\nEmpty exports ancestry only. Asset-bearing targets cannot be swept."
+        }
+      ]
+    },
+    "ExportExitResponse": {
+      "name": "ExportExitResponse",
+      "comment": "ExportExitResponse is version 2 of the portable signed ancestry bundle.\nEvery transaction witness is verified against the supplied previous outputs.\nCommitment outputs are local assertions: an executor MUST verify them against\nits own chain view, including confirmation and conflicting spends. Exporting\ndoes not reserve the VTXO, broadcast transactions, or start a local exit job.",
+      "fields": [
+        {
+          "name": "format_version",
+          "type": "uint32",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "format_version selects the bundle schema; currently 2. Version 1\ncontained ancestry only. Executors must reject unknown versions."
+        },
+        {
+          "name": "network",
+          "type": "string",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "network is the daemon's Bitcoin network name."
+        },
+        {
+          "name": "genesis_hash",
+          "type": "string",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "genesis_hash binds the bundle to a Bitcoin chain (display-order hex).\nCustom signet executors must additionally agree on the signet challenge."
+        },
+        {
+          "name": "target_outpoint",
+          "type": "string",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "target_outpoint is the VTXO that the ancestry materializes."
+        },
+        {
+          "name": "csv_delay",
+          "type": "uint32",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "csv_delay is the target's relative timeout in blocks. A final sweep\ncannot be broadcast until this delay matures after target confirmation."
+        },
+        {
+          "name": "transactions",
+          "type": "ExitAncestryTransaction",
+          "repeated": true,
+          "optional": false,
+          "oneof": null,
+          "comment": "transactions are deduplicated and ordered by layer, then txid. The\nexecutor funds and signs its own anchor CPFP children as required."
+        },
+        {
+          "name": "external_inputs",
+          "type": "ExitAncestryInput",
+          "repeated": true,
+          "optional": false,
+          "oneof": null,
+          "comment": "external_inputs are outputs consumed by the graph but not produced by\nit, ordered by raw hash bytes then output index. Their funding\ntransactions are not included and must already be available on chain."
+        },
+        {
+          "name": "final_sweep",
+          "type": "ExitFinalSweep",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "final_sweep is present only when sweep_address was supplied. Its\nsignature commits to the destination, full payout, and fee anchor.\nIt pays zero fee and must be packaged with an executor-funded child."
+        },
+        {
+          "name": "batch_expiry_height",
+          "type": "int32",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "batch_expiry_height is the locally stored earliest authenticated\ncommitment sweep maturity height; zero means unknown or unusable.\nAdvisory only: an executor must derive it from sweep evidence and its\nown confirmation heights, and recompute after reorgs. At this height\nthe operator can race the exit; it does not prove a conflicting spend."
+        }
+      ]
+    },
+    "ExitAncestryTransaction": {
+      "name": "ExitAncestryTransaction",
+      "comment": "ExitAncestryTransaction contains exact signed Bitcoin transaction bytes.",
+      "fields": [
+        {
+          "name": "txid",
+          "type": "string",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "txid is display-order hex; recompute it from raw_tx_hex on import."
+        },
+        {
+          "name": "kind",
+          "type": "string",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "kind is tree, checkpoint, or ark."
+        },
+        {
+          "name": "raw_tx_hex",
+          "type": "string",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "raw_tx_hex is a witness-inclusive Bitcoin wire transaction in hex."
+        },
+        {
+          "name": "parent_txids",
+          "type": "string",
+          "repeated": true,
+          "optional": false,
+          "oneof": null,
+          "comment": "parent_txids contains in-bundle dependencies in deterministic order."
+        },
+        {
+          "name": "anchor_outpoint",
+          "type": "string",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "anchor_outpoint is the P2A output available for executor-funded CPFP,\nformatted \"txid:index\". Empty means there is no recognized anchor."
+        }
+      ]
+    },
+    "ExitAncestryInput": {
+      "name": "ExitAncestryInput",
+      "comment": "ExitAncestryInput supplies the value and script needed to verify signatures.",
+      "fields": [
+        {
+          "name": "outpoint",
+          "type": "string",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "outpoint identifies the external output as \"txid:index\"."
+        },
+        {
+          "name": "amount_sat",
+          "type": "int64",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "amount_sat is the external output value in satoshis."
+        },
+        {
+          "name": "pk_script_hex",
+          "type": "string",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "pk_script_hex is the external output's scriptPubKey in hex."
+        },
+        {
+          "name": "commitment_sweep",
+          "type": "ExitCommitmentSweep",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "commitment_sweep proves the operator's CSV sweep leaf belongs to this\noutput. Absent for legacy ancestry without saved sweep policy. An\nimporter must treat missing evidence as an unknown deadline."
+        }
+      ]
+    },
+    "ExitCommitmentSweep": {
+      "name": "ExitCommitmentSweep",
+      "comment": "ExitCommitmentSweep discloses only public spend policy, not a signature.\nVerify the control block/leaf against the chain-authenticated output, check\nthe leaf encodes the declared block delay, then add it to that transaction's\ncurrent confirmation height. The earliest result is the expiry deadline.",
+      "fields": [
+        {
+          "name": "delay_blocks",
+          "type": "uint32",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "delay_blocks is the number of blocks after confirmation before the\noperator can sweep the commitment output."
+        },
+        {
+          "name": "leaf_script_hex",
+          "type": "string",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "leaf_script_hex is the hex-encoded tapscript for the operator's delayed\nsweep."
+        },
+        {
+          "name": "control_block_hex",
+          "type": "string",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "control_block_hex is the hex-encoded Taproot control block that proves\nthe sweep leaf belongs to the commitment output."
+        }
+      ]
+    },
+    "ExitFinalSweep": {
+      "name": "ExitFinalSweep",
+      "comment": "ExitFinalSweep is a presigned Bitcoin timeout spend of target_outpoint.\nIt is separate from ancestry so executors cannot treat it as immediately\nbroadcastable after its parent confirms: the CSV delay must first mature.",
+      "fields": [
+        {
+          "name": "txid",
+          "type": "string",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "txid is the signed sweep's display-order transaction ID."
+        },
+        {
+          "name": "raw_tx_hex",
+          "type": "string",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "raw_tx_hex includes the complete script-path witness."
+        },
+        {
+          "name": "anchor_outpoint",
+          "type": "string",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "anchor_outpoint identifies the zero-value P2A fee output."
+        },
+        {
+          "name": "destination_address",
+          "type": "string",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "destination_address is the network-validated Bitcoin destination."
+        },
+        {
+          "name": "amount_sat",
+          "type": "int64",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "amount_sat is the signed payout to the destination, before the service\nindependently funds its CPFP child. No fee is deducted from this payout."
+        }
+      ]
+    },
+    "ExportExitsRequest": {
+      "name": "ExportExitsRequest",
+      "comment": "ExportExitsRequest selects 1 to 100 distinct VTXOs. Each target may have\nits own sweep destination. The call fails entirely if any export fails;\nsuccessful exports do not reserve targets or provide a transactional wallet\nsnapshot. Callers must reconcile cooperative spends and refreshes.",
+      "fields": [
+        {
+          "name": "exits",
+          "type": "ExportExitRequest",
+          "repeated": true,
+          "optional": false,
+          "oneof": null,
+          "comment": "exits lists each distinct VTXO and its optional final sweep address."
+        }
+      ]
+    },
+    "ExportExitsResponse": {
+      "name": "ExportExitsResponse",
+      "comment": "ExportExitsResponse is a version-2 bundle with several targets. Shared\ntransactions and external inputs occur only once. All single-export\nvalidation rules apply; every target must be reachable in the common graph.",
+      "fields": [
+        {
+          "name": "format_version",
+          "type": "uint32",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "format_version identifies the bundle schema. Reject unsupported versions."
+        },
+        {
+          "name": "network",
+          "type": "string",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "network is the Bitcoin network name used by the daemon."
+        },
+        {
+          "name": "genesis_hash",
+          "type": "string",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "genesis_hash is the chain's genesis block hash in display-order hex."
+        },
+        {
+          "name": "targets",
+          "type": "ExitExportTarget",
+          "repeated": true,
+          "optional": false,
+          "oneof": null,
+          "comment": "targets lists the selected VTXOs in request order."
+        },
+        {
+          "name": "transactions",
+          "type": "ExitAncestryTransaction",
+          "repeated": true,
+          "optional": false,
+          "oneof": null,
+          "comment": "transactions contains the signed ancestry shared across targets, with\neach transaction included once."
+        },
+        {
+          "name": "external_inputs",
+          "type": "ExitAncestryInput",
+          "repeated": true,
+          "optional": false,
+          "oneof": null,
+          "comment": "external_inputs lists the outputs consumed by the ancestry whose funding\ntransactions are outside the bundle."
+        }
+      ]
+    },
+    "ExitExportTarget": {
+      "name": "ExitExportTarget",
+      "comment": "ExitExportTarget carries the target-specific fields of ExportExitResponse.\nTargets preserve request order; ancestry is shared by all targets.",
+      "fields": [
+        {
+          "name": "target_outpoint",
+          "type": "string",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "target_outpoint identifies the VTXO to materialize as \"txid:index\"."
+        },
+        {
+          "name": "csv_delay",
+          "type": "uint32",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "csv_delay is the number of blocks after the target confirms before its\nfinal sweep can be broadcast."
+        },
+        {
+          "name": "batch_expiry_height",
+          "type": "int32",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "batch_expiry_height estimates the earliest height the operator can sweep\na commitment. Zero means the height is unknown. Verify it against the\ncurrent chain before relying on it."
+        },
+        {
+          "name": "final_sweep",
+          "type": "ExitFinalSweep",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "final_sweep is the presigned payout for this target, present only when\nthe caller supplied a sweep address."
         }
       ]
     },
@@ -1983,7 +2865,23 @@
           "repeated": false,
           "optional": false,
           "oneof": null,
-          "comment": "force_unroll_ack must be exactly \"I_KNOW_WHAT_I_AM_DOING\" to bypass\ncooperative leave and start unilateral unroll. It cannot be combined\nwith onchain_address, and the server requires at least one confirmed\nlocal backing-wallet UTXO before admitting forced unroll."
+          "comment": "force_unroll_ack must be exactly \"I_KNOW_WHAT_I_AM_DOING\" to bypass\ncooperative leave and start unilateral unroll. It cannot be combined\nwith onchain_address, and the server requires at least one confirmed\nlocal backing-wallet UTXO before admitting forced unroll. To set an\nexplicit fee rate or sweep address, use\n\"I_KNOW_WHAT_I_AM_DOING_WITH_CUSTOM_EXIT_OPTIONS\" so older daemons fail\nclosed instead of ignoring the new fields."
+        },
+        {
+          "name": "sweep_address",
+          "type": "string",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "sweep_address overrides the final payout for a manual unilateral exit."
+        },
+        {
+          "name": "fee_rate_sat_per_vbyte",
+          "type": "int64",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "fee_rate_sat_per_vbyte sets the initial unilateral broadcast rate.\nZero uses automatic pricing."
         }
       ]
     },
@@ -2030,6 +2928,146 @@
           "optional": false,
           "oneof": null,
           "comment": "onchain_address is the cooperative leave destination used by the\ndaemon. It may be caller-supplied or daemon-generated."
+        }
+      ]
+    },
+    "ExitBatchRequest": {
+      "name": "ExitBatchRequest",
+      "comment": "ExitBatchRequest selects distinct VTXOs for one cooperative intent. Inputs\nmay originate in different rounds. This RPC has no idempotent replay key.",
+      "fields": [
+        {
+          "name": "outpoints",
+          "type": "string",
+          "repeated": true,
+          "optional": false,
+          "oneof": null,
+          "comment": "outpoints is a nonempty exact selection in \"txid:index\" format.\nEmpty entries, malformed outpoints and duplicates are rejected."
+        },
+        {
+          "name": "onchain_address",
+          "type": "string",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "onchain_address is the common destination. Empty allocates one fresh\nbacking-wallet address for the whole batch. Each input creates its own\non-chain output; outputs are not consolidated."
+        }
+      ]
+    },
+    "ExitBatchResponse": {
+      "name": "ExitBatchResponse",
+      "comment": "ExitBatchResponse contains one result per selected input, in request order.\nPartial admission is possible. A transport error can hide accepted work;\nneither that error nor an UNKNOWN result authorizes a retry or unilateral\nexit.",
+      "fields": [
+        {
+          "name": "results",
+          "type": "ExitBatchInputResult",
+          "repeated": true,
+          "optional": false,
+          "oneof": null,
+          "comment": "results reports local admission for each input in request order. Inspect\nevery outcome even when the RPC succeeds."
+        },
+        {
+          "name": "onchain_address",
+          "type": "string",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "onchain_address is the common caller-supplied or generated destination."
+        },
+        {
+          "name": "activity_id",
+          "type": "string",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "activity_id identifies one aggregate EXIT row for the positively\nadmitted subset. All accepted inputs belong to this one composed intent.\nEmpty when no input is positively admitted. Unknown inputs are excluded."
+        },
+        {
+          "name": "accepted_amount_sat",
+          "type": "int64",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "accepted_amount_sat is the gross value of the admitted subset."
+        }
+      ]
+    },
+    "ExitBatchInputResult": {
+      "name": "ExitBatchInputResult",
+      "comment": "ExitBatchInputResult preserves the authoritative result for a selected input.",
+      "fields": [
+        {
+          "name": "outpoint",
+          "type": "string",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "outpoint identifies the selected VTXO as \"txid:index\"."
+        },
+        {
+          "name": "outcome",
+          "type": "ExitBatchOutcome",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "outcome reports whether this input was queued locally. An unknown outcome\nrequires reconciliation before retrying."
+        },
+        {
+          "name": "error",
+          "type": "string",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "error explains a failed or unknown outcome; it is not a retry directive."
+        }
+      ]
+    },
+    "SubmitExitBatchRequest": {
+      "name": "SubmitExitBatchRequest",
+      "comment": "SubmitExitBatchRequest binds one reviewed selection to a fresh UUID.",
+      "fields": [
+        {
+          "name": "request_id",
+          "type": "string",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "request_id is a fresh, single-use UUID for this submission. Save it\nbefore submitting so an uncertain result can be resolved."
+        },
+        {
+          "name": "selection",
+          "type": "ExitBatchRequest",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "selection specifies the exact inputs and common destination the caller\napproved."
+        }
+      ]
+    },
+    "ResolveExitBatchRequest": {
+      "name": "ResolveExitBatchRequest",
+      "comment": "ResolveExitBatchRequest names the single-use ID to recover or close.",
+      "fields": [
+        {
+          "name": "request_id",
+          "type": "string",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "request_id is the UUID passed to SubmitExitBatch. Resolving an unused ID\npermanently closes it."
+        }
+      ]
+    },
+    "ResolveExitBatchResponse": {
+      "name": "ResolveExitBatchResponse",
+      "comment": "ResolveExitBatchResponse omits admission only after permanently closing the\nID.",
+      "fields": [
+        {
+          "name": "admission",
+          "type": "ExitBatchResponse",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "admission returns the original results if the batch was submitted. An\nabsent value means the ID is closed without admission."
         }
       ]
     },
@@ -2138,6 +3176,14 @@
           "optional": false,
           "oneof": null,
           "comment": "current_height is the best block height the exit job has observed. Set\nonly on a detailed query against a live job."
+        },
+        {
+          "name": "sweep_address",
+          "type": "string",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "sweep_address is the persisted custom payout, empty for wallet funding."
         }
       ]
     },
@@ -2299,7 +3345,7 @@
           "repeated": false,
           "optional": false,
           "oneof": null,
-          "comment": "net_recovered_sat is vtxo_amount_sat - sweep_fee_sat."
+          "comment": "net_recovered_sat is vtxo_amount_sat - sweep_fee_sat. It is zero for an\nasset VTXO, whose exit keeps its value with the asset."
         },
         {
           "name": "fee_rate_sat_vbyte",
@@ -2729,6 +3775,22 @@
           "optional": false,
           "oneof": null,
           "comment": "preimage is the hex-encoded Lightning payment preimage once the swap\nrevealed it. For a completed pay swap this is the proof of payment for\nthe paid invoice; it is empty until the preimage is durably known."
+        },
+        {
+          "name": "channel_id",
+          "type": "bytes",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "Active channel selected for this receive; empty for vHTLC swaps."
+        },
+        {
+          "name": "reserved_scid",
+          "type": "uint64",
+          "repeated": false,
+          "optional": false,
+          "oneof": null,
+          "comment": "Virtual short channel ID advertised in the receive invoice."
         }
       ]
     },
@@ -3082,7 +4144,7 @@
         {
           "name": "WALLET_ENTRY_PHASE_WAITING_FOR_PAYMENT",
           "value": 2,
-          "comment": "WALLET_ENTRY_PHASE_WAITING_FOR_PAYMENT means the wallet is waiting for an\ninbound payment or swap funding."
+          "comment": "WALLET_ENTRY_PHASE_WAITING_FOR_PAYMENT means the wallet is waiting for an\ninbound payment attempt."
         },
         {
           "name": "WALLET_ENTRY_PHASE_PAYMENT_DETECTED",
@@ -3118,6 +4180,11 @@
           "name": "WALLET_ENTRY_PHASE_WAITING_FOR_CONFIRMATION",
           "value": 9,
           "comment": "WALLET_ENTRY_PHASE_WAITING_FOR_CONFIRMATION means an onchain payment has\nbeen detected and is waiting for block confirmation."
+        },
+        {
+          "name": "WALLET_ENTRY_PHASE_AWAITING_FUNDING",
+          "value": 10,
+          "comment": "WALLET_ENTRY_PHASE_AWAITING_FUNDING means a receive payment attempt\nhas started and the wallet is waiting to observe its funding output."
         }
       ]
     },
@@ -3260,6 +4327,32 @@
         }
       ]
     },
+    "UnilateralExitFundingAction": {
+      "name": "UnilateralExitFundingAction",
+      "comment": "UnilateralExitFundingAction describes the initial funding requirement.",
+      "values": [
+        {
+          "name": "UNILATERAL_EXIT_FUNDING_ACTION_UNSPECIFIED",
+          "value": 0,
+          "comment": "No funding action was supplied."
+        },
+        {
+          "name": "UNILATERAL_EXIT_FUNDING_ACTION_USE_CONFIRMED_INPUTS",
+          "value": 1,
+          "comment": "The estimated packages fit distinct confirmed inputs."
+        },
+        {
+          "name": "UNILATERAL_EXIT_FUNDING_ACTION_REUSE_CONFIRMED_CHANGE",
+          "value": 2,
+          "comment": "Later packages spend confirmed change from earlier packages. This may\ncoincide with a proof dependency and implies no added delay by itself."
+        },
+        {
+          "name": "UNILATERAL_EXIT_FUNDING_ACTION_DEPOSIT",
+          "value": 3,
+          "comment": "The wallet needs additional confirmed funds."
+        }
+      ]
+    },
     "ExitMode": {
       "name": "ExitMode",
       "comment": "ExitMode identifies whether Exit queued a cooperative leave or started a\nforced unilateral unroll.",
@@ -3278,6 +4371,27 @@
           "name": "EXIT_MODE_UNILATERAL",
           "value": 2,
           "comment": "EXIT_MODE_UNILATERAL means Exit started a forced unilateral\nunroll."
+        }
+      ]
+    },
+    "ExitBatchOutcome": {
+      "name": "ExitBatchOutcome",
+      "comment": "ExitBatchOutcome describes admission of one input, not its eventual payout.",
+      "values": [
+        {
+          "name": "EXIT_BATCH_UNKNOWN",
+          "value": 0,
+          "comment": "EXIT_BATCH_UNKNOWN means admission could not be established.\nReconcile wallet activity and input state before any new submission."
+        },
+        {
+          "name": "EXIT_BATCH_ACCEPTED",
+          "value": 1,
+          "comment": "EXIT_BATCH_ACCEPTED means queued into the local round intent.\nOperator admission and confirmation are asynchronous and can still fail."
+        },
+        {
+          "name": "EXIT_BATCH_FAILED",
+          "value": 2,
+          "comment": "EXIT_BATCH_FAILED means this input was definitively not queued."
         }
       ]
     }
