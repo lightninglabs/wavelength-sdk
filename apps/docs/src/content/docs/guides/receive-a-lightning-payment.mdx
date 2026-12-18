@@ -46,6 +46,10 @@ function CreateInvoice() {
 }
 ```
 
+## Recover an invoice after a timeout
+
+Save a unique `requestId` with the payment before calling `receive({ amountSat, requestId })`. If the app closes or the request times out, pass that key to [`client.lookupReceive({ requestId })`](/reference/wavelength-core/#lookupReceive). When `found` is true, show `receive.invoice` to the payer. A lookup never creates a second invoice.
+
 ## Wait for settlement
 
 [`useWalletActivity()`](/reference/wavelength-react/#useWalletActivity) returns the live activity array and streams updates in

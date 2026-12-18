@@ -300,3 +300,72 @@ describe('BaseWavelengthClient', () => {
     assert.equal(events.length, 0);
   });
 });
+
+describe('embedded wallet operations', () => {
+  it('distinguishes a missing invoice from a receive awaiting funding', async () => {
+    const client = new FakeClient();
+    const key = { requestId: 'invoice-key' };
+    client.responses.set('lookupReceive', { Found: false, Receive: null });
+    assert.deepEqual(await client.lookupReceive(key), { found: false, receive: undefined });
+    client.responses.set('lookupReceive', {
+      Found: true,
+      Receive: {
+        Entry: { Progress: { Phase: 'awaiting_funding' } },
+        ReceiptReference: null,
+      },
+    });
+    const result = await client.lookupReceive(key);
+    assert.ok(result.found);
+    assert.equal(result.receive.entry.progress?.phase, 'awaiting_funding');
+    assert.equal(result.receive.receiptReference, undefined);
+    assert.deepEqual(client.calls[0], { method: 'lookupReceive', params: key });
+  });
+
+  it('keeps unknown fees distinct from free refreshes', async () => {
+    const client = new FakeClient();
+    for (const fee of [null, 0, 200]) {
+      client.responses.set('refresh', { QueuedOutpoints: null, FeeEstimate: { TotalFeeSat: fee } });
+      const preview = await client.refresh({ dryRun: true });
+      assert.deepEqual(preview.queuedOutpoints, []);
+      assert.equal(preview.feeEstimate?.totalFeeSat, fee ?? undefined);
+    }
+  });
+
+  it('submits one cooperative batch and preserves partial admission', async () => {
+    const client = new FakeClient();
+    const req = { outpoints: ['a:0', 'b:1'] };
+    client.responses.set('exitBatch', {
+      ActivityID: 'exit',
+      Results: [{ Outpoint: 'a:0', Outcome: 'accepted' }, { Outpoint: 'b:1', Outcome: 'unknown' }],
+    });
+    const batch = await client.exitBatch(req);
+    assert.deepEqual(client.calls, [{ method: 'exitBatch', params: req }]);
+    assert.equal(batch.activityId, 'exit');
+    assert.deepEqual(batch.results.map((r) => r.outcome), ['accepted', 'unknown']);
+  });
+
+  it('dispatches channel, asset and exit calls under their portable names', async () => {
+    const client = new FakeClient();
+    const amount = '18446744073709551615';
+    client.responses.set('promoteVTXO', { ChannelID: 'channel' });
+    client.responses.set('listAssetDeposits', [{ RequestID: 'key', AssetAmount: amount }]);
+    const channel = await client.promoteVTXO({ amountSat: 50000, idempotencyKey: 'open' });
+    assert.equal(channel.channelId, 'channel');
+    await client.payOnActiveChannel({ invoice: 'invoice', maxFeeSat: 20 });
+    await client.receiveOnActiveChannel({ amountSat: 1000 });
+    await client.previewUnilateralExit({ outpoints: ['a:0'], feeRateSatPerVByte: 5 });
+    await client.newAssetBoardingAddress({ assetRef: 'asset' });
+    await client.listAssetBoardingAddresses();
+    await client.syncAssetDeposits();
+    const [deposit] = await client.listAssetDeposits();
+    assert.equal(deposit.assetAmount, amount);
+    assert.equal(deposit.requestId, 'key');
+    await client.boardAssetDeposit({ requestId: 'key' });
+    await client.claimAssetDeposit({ requestId: 'other', destinationAddress: 'address' });
+    assert.deepEqual(client.calls.map((c) => c.method), [
+      'promoteVTXO', 'payOnActiveChannel', 'receiveOnActiveChannel',
+      'previewUnilateralExit', 'newAssetBoardingAddress', 'listAssetBoardingAddresses',
+      'syncAssetDeposits', 'listAssetDeposits', 'boardAssetDeposit', 'claimAssetDeposit',
+    ]);
+  });
+});

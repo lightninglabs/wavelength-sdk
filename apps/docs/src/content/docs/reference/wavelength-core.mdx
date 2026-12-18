@@ -65,6 +65,13 @@ export const runtimeConfigSig = `type RuntimeConfig = {
   walletFeeUrl?: string;
   walletBlockHeadersSource?: string;
   walletFilterHeadersSource?: string;
+  arkChannelsEnabled?: boolean;
+  durableRoundRuntime?: boolean;
+  assetsEnabled?: boolean;
+  assetGroupKeys?: string[];
+  assetCourierAddr?: string;
+  assetCourierEndpoints?: string[];
+  swapNotificationIssuer?: string;
   swapServerAddress?: string;
   swapServerTlsCertPath?: string;
   swapServerInsecure?: boolean;
@@ -95,6 +102,13 @@ export const mobileConfigSig = `type MobileConfig = {
   server_tls_cert_path?: string;
   server_transport?: ServerTransport;
   server_insecure?: boolean;
+  ark_channels_enabled?: boolean;
+  durable_round_runtime?: boolean;
+  assets_enabled?: boolean;
+  asset_group_keys?: string[];
+  asset_courier_addr?: string;
+  asset_courier_endpoints?: string[];
+  swap_notification_issuer?: string;
   swap_server_address?: string;
   swap_server_tls_cert_path?: string;
   swap_server_transport?: ServerTransport;
@@ -185,6 +199,13 @@ const config: RuntimeConfig = {
   { name: 'walletFeeUrl', type: 'string', desc: 'Fee estimator endpoint for btcwallet only.' },
   { name: 'walletBlockHeadersSource', type: 'string', desc: 'Block-header source for btcwallet only.' },
   { name: 'walletFilterHeadersSource', type: 'string', desc: 'Compact-filter-header source for btcwallet only.' },
+  { name: 'arkChannelsEnabled', type: 'boolean', desc: 'Enable Ark channels with lwwallet, continuous mailbox processing and a compatible hub.' },
+  { name: 'durableRoundRuntime', type: 'boolean', desc: 'Persist round progress across restarts.' },
+  { name: 'assetsEnabled', type: 'boolean', desc: 'Enable experimental Taproot Assets on regtest.' },
+  { name: 'assetGroupKeys', type: 'string[]', desc: 'Group keys for assets the wallet accepts.' },
+  { name: 'assetCourierAddr', type: 'string', desc: 'Proof courier advertised in asset addresses.' },
+  { name: 'assetCourierEndpoints', type: 'string[]', desc: 'Overrides for remote proof couriers or their TLS certificates.' },
+  { name: 'swapNotificationIssuer', type: 'string', desc: 'Issuer for swap notifications.' },
   { name: 'swapServerAddress', type: 'string', desc: 'Swap endpoint. Use a REST URL on web and a host:port gRPC address on React Native.' },
   { name: 'swapServerTlsCertPath', type: 'string', desc: 'Optional filesystem TLS certificate path for native transports. The web transport rejects it unless swaps are disabled.' },
   { name: 'swapServerInsecure', type: 'boolean', desc: 'Disables TLS for the swap endpoint. Use only for local development.' },
@@ -304,7 +325,7 @@ lifecycle guards are never bypassed.
 
 ## Client lifecycle
 
-export const wavelengthClientSig = `interface WavelengthClient {
+export const wavelengthClientSig = `interface WavelengthClient extends Partial<EmbeddedWalletOperations> {
   ready(): Promise<void>;
   start(config: RuntimeConfig): Promise<WalletInfo>;
   stop(): Promise<void>;
@@ -374,8 +395,8 @@ The stable typed RPC surface every transport implements. Create a client with
 [`createWebClient()`](/reference/wavelength-web/) from wavelength-web or
 `createNativeClient()` from [wavelength-react-native](/reference/wavelength-react-native/),
 call `start(config)`, then use the wallet methods documented in the
-sections below. Official web and React Native clients also implement the
-additive [`ExternalSeedWalletClient`](#ExternalSeedWalletClient) capability.
+sections below. The web and React Native factories both return an
+[`EmbeddedWalletClient`](#EmbeddedWalletClient).
 
 <Signature title="wavelength-core.d.ts" code={wavelengthClientSig} />
 
@@ -393,10 +414,38 @@ again.
 An additive transport capability for a host that derives wallet entropy and
 selects the final storage profile itself. It extends
 [`WavelengthClient`](#WavelengthClient) without adding seed, account, or folder
-semantics to the standard client contract. Official web and React Native
-factories return this subtype.
+semantics to the standard client contract. Both embedded clients support this method.
 
 <Signature title="wavelength-core.d.ts" code={externalSeedWalletClientSig} />
+
+</ApiSymbol>
+
+<ApiSymbol name="EmbeddedWalletClient" kind="type">
+
+Both official clients include external-seed startup and all the operations
+below. Custom clients can implement them individually. When using
+`useWalletEngine().client`, check that the method exists before calling it.
+Call `engine.refresh()` after a direct mutation to update the snapshot.
+
+```ts
+type EmbeddedWalletClient = ExternalSeedWalletClient & EmbeddedWalletOperations;
+
+interface EmbeddedWalletOperations {
+  lookupReceive(req: LookupReceiveRequest): Promise<LookupReceiveResult>;
+  promoteVTXO(req: PromoteVTXORequest): Promise<PromoteVTXOResult>;
+  payOnActiveChannel(req: PayOnActiveChannelRequest): Promise<PayOnActiveChannelResult>;
+  receiveOnActiveChannel(req: ChannelReceiveRequest): Promise<ReceiveResult>;
+  refresh(req: RefreshRequest): Promise<RefreshResult>;
+  previewUnilateralExit(req: GetExitPlanRequest): Promise<UnilateralExitPreview>;
+  exitBatch(req: CooperativeExitBatchRequest): Promise<CooperativeExitBatchResult>;
+  newAssetBoardingAddress(req: NewAssetBoardingAddressRequest): Promise<AssetBoardingAddress>;
+  listAssetBoardingAddresses(): Promise<AssetBoardingAddress[]>;
+  syncAssetDeposits(): Promise<AssetDeposit[]>;
+  listAssetDeposits(): Promise<AssetDeposit[]>;
+  boardAssetDeposit(req: BoardAssetDepositRequest): Promise<AssetDeposit>;
+  claimAssetDeposit(req: ClaimAssetDepositRequest): Promise<AssetDeposit>;
+}
+```
 
 </ApiSymbol>
 
@@ -752,6 +801,9 @@ export const createWalletResultSig = `type CreateWalletResult = {
   recoveredVTXOs: number;
   recoveredOORReceiveScripts: number;
   recoveredOORRecipientEvents: number;
+  recoveredVHTLCs: number;
+  recoveredVHTLCRefunds: number;
+  recoveredVHTLCClaims: number;
 };`;
 
 export const unlockWalletMethodSig = `unlockWallet(req: UnlockWalletRequest): Promise<UnlockWalletResult>`;
@@ -816,6 +868,9 @@ counters.
   { name: 'recoveredBoardingUTXOs', type: 'number', desc: 'Count of boarding UTXOs recovered.' },
   { name: 'recoveredVTXOs', type: 'number', desc: 'Count of VTXOs recovered.' },
   { name: 'recoveredOORReceiveScripts', type: 'number', desc: 'Count of out-of-round receive scripts recovered.' },
+  { name: 'recoveredVHTLCs', type: 'number', desc: 'Funded swaps with recovery scheduled or resumed. Recovery never resends a payment.' },
+  { name: 'recoveredVHTLCRefunds', type: 'number', desc: 'Outgoing swap refunds scheduled for recovery.' },
+  { name: 'recoveredVHTLCClaims', type: 'number', desc: 'Incoming swap claims scheduled for recovery.' },
   { name: 'recoveredOORRecipientEvents', type: 'number', desc: 'Count of out-of-round recipient events recovered.' },
 ]} />
 
@@ -1079,10 +1134,13 @@ export const depositResultSig = `type DepositResult = {
 
 export const receiveMethodSig = `receive(req: ReceiveRequest): Promise<ReceiveResult>`;
 export const receiveRequestSig = `type ReceiveRequest = {
+  requestId?: string;
+  timeoutSeconds?: number;
   amountSat: number;
   memo?: string;
 };`;
 export const receiveResultSig = `type ReceiveResult = {
+  receiptReference?: LightningReceiptReference;
   invoice: string;
   entry: Entry;
 };`;
@@ -1140,6 +1198,8 @@ The invoice and its initial [`Entry`](#Entry) in the activity feed.
 
 <ParamsTable rows={[
   { name: 'amountSat', type: 'number', desc: 'The amount to request, in sats.' },
+  { name: 'requestId', type: 'string', desc: 'Save a unique key before calling receive so you can look up the same invoice later.' },
+  { name: 'timeoutSeconds', type: 'number', desc: 'Invoice creation deadline in seconds. Zero uses the 20s default. Maximum 300s.' },
   { name: 'memo', type: 'string', desc: 'Optional. A memo attached to the invoice.' },
 ]} />
 
@@ -1149,8 +1209,50 @@ The invoice and its initial [`Entry`](#Entry) in the activity feed.
 
 <ParamsTable rows={[
   { name: 'invoice', type: 'string', desc: 'The BOLT-11 Lightning invoice to be paid.' },
+  { name: 'receiptReference', type: 'LightningReceiptReference', desc: 'Optional source and ID for receipt tracking. Its presence does not mean the invoice was paid.' },
   { name: 'entry', type: 'Entry', desc: 'The activity entry tracking this receive; see Entry.' },
 ]} />
+
+</ApiSymbol>
+
+<ApiSymbol name="lookupReceive" kind="function">
+
+`client.lookupReceive({ requestId })` retrieves an earlier `receive` result
+without issuing another invoice. After a timeout, check `found` before using
+`receive.invoice`. A failed lookup rejects. Use a fresh key for a new payment.
+
+</ApiSymbol>
+
+## Ark channels
+
+Set `arkChannelsEnabled: true` with `lwwallet`, continuous mailbox processing
+and a hub that supports channels. Ordinary sends and receives still work
+without opening a channel. Back up `channel.sqlite` with the wallet's Ark
+recovery data.
+
+<ApiSymbol name="promoteVTXO" kind="function">
+
+`client.promoteVTXO({ amountSat, idempotencyKey })` uses Ark funds to open
+a private Lightning channel. Save the key before calling and reuse it only
+for that intent. The result includes `channelId`, `capacitySat` and `phase`.
+
+</ApiSymbol>
+
+<ApiSymbol name="payOnActiveChannel" kind="function">
+
+`client.payOnActiveChannel({ invoice, maxFeeSat })` pays directly from
+outbound channel liquidity. The result includes the payment hash, preimage,
+channel ID and fee. If the outcome is uncertain, check activity before
+attempting another payment.
+
+</ApiSymbol>
+
+<ApiSymbol name="receiveOnActiveChannel" kind="function">
+
+`client.receiveOnActiveChannel({ amountSat, memo })` requires existing inbound
+capacity. It returns a `ReceiveResult` and does not accept a `requestId`.
+Keep the wallet running while awaiting payment. Creating the invoice does
+not reserve capacity.
 
 </ApiSymbol>
 
@@ -1164,6 +1266,7 @@ export const sendRequestSig = `type SendRequest =
   | {
       invoice: string;
       amountSat?: number;
+      maxAmount?: boolean;
       note?: string;
       maxFeeSat?: number;
       maxCreditSat?: number;
@@ -1283,7 +1386,8 @@ and `sweepAll` applies only to the on-chain arm.
 
 <ParamsTable rows={[
   { name: 'invoice', type: 'string', desc: 'A Lightning invoice to pay.' },
-  { name: 'amountSat', type: 'number', desc: 'Optional. The amount to send, in sats. Ignored on the invoice path: v1 requires an amount-bearing BOLT-11 invoice.' },
+  { name: 'amountSat', type: 'number', desc: 'Amount in sats for an amountless invoice. Omit when the invoice specifies the amount.' },
+  { name: 'maxAmount', type: 'boolean', desc: 'Quote the maximum payable amount for an amountless invoice. Omit amountSat and review the returned amount and fees.' },
   { name: 'note', type: 'string', desc: 'Optional. A note recorded with the activity.' },
   { name: 'maxFeeSat', type: 'number', desc: 'Optional. A cap on the fee, in sats.' },
   { name: 'maxCreditSat', type: 'number', desc: 'Optional. The most server credit, in sats, the send may reserve, including credit funded by a top-up. Omitted or zero disables credit use.' },
@@ -1401,7 +1505,7 @@ The result of [`classifyDestination()`](#classifyDestination).
 
 <ParamsTable rows={[
   { name: "{ kind: 'empty' }", type: 'variant', desc: 'The input is blank. Render no conditional fields.' },
-  { name: "{ kind: 'invoice', amount }", type: 'variant', desc: 'A BOLT-11 invoice. amount is the InvoiceAmount read from the human-readable part; see below. The daemon ignores a caller-supplied amountSat on the invoice path, and the current daemon rejects an amountless invoice outright, so a UI should never collect an amount for an invoice.' },
+  { name: "{ kind: 'invoice', amount }", type: 'variant', desc: 'A BOLT-11 invoice. amount is the InvoiceAmount read from the human-readable part; see below. Ask the payer for an amount only if the invoice is amountless.' },
   { name: "{ kind: 'address' }", type: 'variant', desc: 'Anything that is not a BOLT-11 invoice. Treat it as a payable address; the rail is still unknown.' },
 ]} />
 
@@ -1416,7 +1520,7 @@ part. A discriminated union keyed on `status`.
 
 <ParamsTable rows={[
   { name: "{ status: 'known', sat }", type: 'variant', desc: 'A whole number of satoshis, read directly from the invoice.' },
-  { name: "{ status: 'amountless' }", type: 'variant', desc: 'The invoice carries no amount at all. The payer must supply one; the current daemon rejects such an invoice outright.' },
+  { name: "{ status: 'amountless' }", type: 'variant', desc: 'The invoice carries no amount at all. Pass amountSat or request a quote with maxAmount set to true.' },
   { name: "{ status: 'unrepresentable' }", type: 'variant', desc: 'The invoice carries an amount that cannot be shown as a whole number of satoshis: a sub-satoshi figure, or one too large to represent exactly. The invoice is still amount-bearing and the daemon pays it (a sub-satoshi amount is rounded up to the next satoshi), so a UI must not ask the payer for an amount. It simply cannot display one.' },
 ]} />
 
@@ -1526,6 +1630,7 @@ export const entryPhaseSig = `type EntryPhase =
   | 'unspecified'
   | 'request_created'
   | 'waiting_for_payment'
+  | 'awaiting_funding'
   | 'payment_detected'
   | 'settling'
   | 'confirmed'
@@ -1838,7 +1943,8 @@ A coarse, wrapper-owned lifecycle phase for an [`Entry`](#Entry).
 |---|---|
 | `unspecified` | The backing subsystem provided no lifecycle hint. |
 | `request_created` | The request was created but no payment has been observed yet. |
-| `waiting_for_payment` | The wallet is waiting for an inbound payment or swap funding. |
+| `waiting_for_payment` | The wallet is waiting for a payment attempt. |
+| `awaiting_funding` | An inbound payment has started. The wallet is waiting for the funding output. |
 | `payment_detected` | A payment was detected but is not yet settled. |
 | `settling` | The operation is settling through Ark, Lightning, or on-chain machinery. |
 | `confirmed` | The backing operation is confirmed or otherwise durably complete. |
@@ -1888,7 +1994,76 @@ Discriminates which request shape an [`EntryRequest`](#EntryRequest) carries.
 
 </ApiSymbol>
 
+## VTXO maintenance
+
+<ApiSymbol name="refresh" kind="function">
+
+`client.refresh({ dryRun: true })` previews a manual refresh. Pass
+`outpoints` to limit the selection. Automatic refresh only runs when free.
+If `feeEstimate?.totalFeeSat` is missing, the fee is unknown. Show the
+estimate to the user and, once approved, pass the nonempty
+`queuedOutpoints` back as `outpoints` with `dryRun: false`. The final
+operator fee can change when the round closes.
+
+`engine.refresh()` and `useWalletRefresh()` only reload wallet data.
+
+</ApiSymbol>
+
+## Taproot Assets
+
+These operations are experimental and limited to regtest. Enable
+`assetsEnabled` and configure the proof courier before boarding assets.
+Asset amounts are decimal strings to preserve precision.
+
+<ApiSymbol name="newAssetBoardingAddress" kind="function">
+
+`client.newAssetBoardingAddress({ assetRef })` returns a reusable address.
+Pass an asset ID or the group key for a grouped asset.
+
+</ApiSymbol>
+
+<ApiSymbol name="listAssetBoardingAddresses" kind="function">
+
+`client.listAssetBoardingAddresses()` returns the wallet's boarding addresses.
+
+</ApiSymbol>
+
+<ApiSymbol name="syncAssetDeposits" kind="function">
+
+`client.syncAssetDeposits()` checks the courier for transfers, verifies
+proofs and returns updated deposits. Call it when returning to the foreground.
+
+</ApiSymbol>
+
+<ApiSymbol name="listAssetDeposits" kind="function">
+
+`client.listAssetDeposits()` returns locally tracked deposits without polling.
+
+</ApiSymbol>
+
+<ApiSymbol name="boardAssetDeposit" kind="function">
+
+`client.boardAssetDeposit({ requestId })` boards a confirmed deposit in the next round.
+
+</ApiSymbol>
+
+<ApiSymbol name="claimAssetDeposit" kind="function">
+
+`client.claimAssetDeposit({ requestId, destinationAddress })` sends an
+unboarded confirmed deposit to an external Taproot Assets V2 address.
+
+</ApiSymbol>
+
 ## Exiting Ark
+
+<ApiSymbol name="previewUnilateralExit" kind="function">
+
+`client.previewUnilateralExit({ outpoints, sweepAddress, feeRateSatPerVByte })`
+quotes the entire selection without starting any exits. It counts shared
+transactions once and returns the estimated network fee, the portion paid
+by the backing wallet, additional funding needs and per-target details.
+
+</ApiSymbol>
 
 export const exitSig = `exit(req: ExitRequest): Promise<ExitResult>`;
 export const exitRequestSig = `type ExitRequest =
@@ -1900,6 +2075,8 @@ export const exitRequestSig = `type ExitRequest =
   | {
       outpoint: string;
       destination?: never;
+      sweepAddress?: string;
+      feeRateSatPerVByte?: number;
       forceUnrollAck: typeof FORCE_UNROLL_ACK;
     };
 
@@ -1920,6 +2097,7 @@ export const exitStatusRequestSig = `type ExitStatusRequest = {
   detailed?: boolean;
 };`;
 export const exitStatusResultSig = `type ExitStatusResult = {
+  sweepAddress: string;
   found: boolean;
   status: ExitJobStatus;
   sweepTxid: string;
@@ -1986,10 +2164,14 @@ export const exitSummaryEntrySig = `type ExitSummaryEntry = {
 
 export const getExitPlanSig = `getExitPlan(req: GetExitPlanRequest): Promise<GetExitPlanResult>`;
 export const getExitPlanRequestSig = `type GetExitPlanRequest = {
+  sweepAddress?: string;
+  feeRateSatPerVByte?: number;
   outpoints: string[];
   confTarget?: number;
 };`;
 export const getExitPlanResultSig = `type GetExitPlanResult = {
+  sweepAddress: string;
+  totalEstimatedFeeSat?: number;
   plans: ExitPlanEntry[];
   feeRateSatPerVByte: number;
   canStart: boolean;
@@ -2122,6 +2304,8 @@ await client.exit({
 <ParamsTable rows={[
   { name: 'outpoint', type: 'string', desc: 'The VTXO outpoint to exit, in "txid:index" format.' },
   { name: 'destination', type: 'string', desc: 'Optional. Cooperative branch only. The on-chain address that receives the leave output. When omitted, the daemon generates a fresh backing-wallet address. Mutually exclusive with forceUnrollAck.' },
+  { name: 'sweepAddress', type: 'string', desc: 'Optional final payout address for a unilateral exit.' },
+  { name: 'feeRateSatPerVByte', type: 'number', desc: 'Optional unilateral fee rate in sats per vbyte. Zero selects automatic fees.' },
   { name: 'forceUnrollAck', type: 'typeof FORCE_UNROLL_ACK', desc: 'Unilateral branch only. Must be the exact exported acknowledgement constant and cannot be combined with destination.' },
 ]} />
 
@@ -2342,6 +2526,8 @@ Per-outpoint funding plans plus aggregate totals.
 
 <ParamsTable rows={[
   { name: 'outpoints', type: 'string[]', desc: 'The VTXO outpoints to plan an exit for.' },
+  { name: 'sweepAddress', type: 'string', desc: 'Optional final payout address for a unilateral exit.' },
+  { name: 'feeRateSatPerVByte', type: 'number', desc: 'Optional unilateral fee rate in sats per vbyte. Zero selects automatic fees.' },
   { name: 'confTarget', type: 'number', desc: 'Optional. A confirmation target (in blocks) used to estimate fees.' },
 ]} />
 
@@ -2353,6 +2539,8 @@ outpoint plus aggregate totals.
 <Signature title="wavelength-core.d.ts" code={getExitPlanResultSig} />
 
 <ParamsTable rows={[
+  { name: 'sweepAddress', type: 'string', desc: 'Validated payout address when supplied.' },
+  { name: 'totalEstimatedFeeSat', type: 'number', desc: 'Estimated fee for the selection. Omitted when the full selection could not be quoted.' },
   { name: 'plans', type: 'ExitPlanEntry[]', desc: 'One entry per requested outpoint.' },
   { name: 'feeRateSatPerVByte', type: 'number', desc: 'The fee rate used to compute the plan.' },
   { name: 'canStart', type: 'boolean', desc: 'Whether every outpoint in the plan is ready to exit right now.' },
@@ -2419,7 +2607,17 @@ that before the later exit is attempted instead of after.
 
 <ApiSymbol name="exitBatch" kind="function">
 
-Starts a batch of exits, one outpoint per [`exit()`](#exit) call, and reports
+The embedded **client method** `client.exitBatch({ outpoints, destination })`
+submits a single cooperative request. Its `CooperativeExitBatchResult`
+contains one outcome per input in order, the common destination, the
+`activityId` for the accepted subset and its gross `acceptedAmountSat`.
+An accepted input is queued locally. Check every result and reconcile
+unknown outcomes before resubmitting. An optional `requestId` opts into
+single-use admission. Save the UUID before submitting. The
+[resolution RPC](/api/wallet/resolve-exit-batch/) is unavailable through
+the shared embedded client.
+
+The **standalone helper** below starts a batch of exits, one outpoint per [`exit()`](#exit) call, and reports
 which started, which were skipped, and which never started.
 
 <Signature title="wavelength-core.d.ts" code={exitBatchSig} />

@@ -1,7 +1,7 @@
 import { NativeEventEmitter, NativeModules } from 'react-native';
 import {
   createWalletEngine,
-  type ExternalSeedWalletClient,
+  type EmbeddedWalletClient,
   type PasskeyCeremony,
   type DistributiveOmit,
   type WalletEngine,
@@ -15,12 +15,12 @@ import {
 } from './passkey.ts';
 
 /**
- * Creates an {@link ExternalSeedWalletClient} backed by the React Native
+ * Creates an {@link EmbeddedWalletClient} backed by the React Native
  * transport: the daemon compiled into the app via the gomobile bindings. Takes
  * no options today; an options parameter can be added later without a breaking
  * change.
  */
-export function createNativeClient(): ExternalSeedWalletClient {
+export function createNativeClient(): EmbeddedWalletClient {
   // NativeModules.Wavelength is the interop view of the Turbo Module; the
   // emitter needs it (or any module carrying addListener/removeListeners) to
   // route 'wavelengthActivity' device events on both platforms.

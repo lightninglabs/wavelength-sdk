@@ -44,6 +44,7 @@ const SECRET_FIELDS = new Set([
   "encipheredseed",
   "seedentropy",
   "prfoutput",
+  "preimage",
 ]);
 const REDACTED = "[REDACTED]";
 

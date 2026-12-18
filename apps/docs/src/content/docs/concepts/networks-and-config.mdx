@@ -125,6 +125,16 @@ const config: RuntimeConfig = {
   which suppresses every swap field.
 - `disableSwaps: true` disables Lightning swaps and suppresses both preset and
   override swap fields.
+- `arkChannelsEnabled` enables explicit channel opens and payments with
+  `lwwallet`, swaps and continuous mailbox processing. The hub must support
+  [Ark channels](/reference/wavelength-core/#promoteVTXO).
+- `durableRoundRuntime` saves round progress across restarts.
+- `swapNotificationIssuer` configures the issuer for swap notifications.
+  Setting it alone does not enroll a device.
+- `assetsEnabled` enables experimental Taproot Assets on regtest.
+  `assetGroupKeys` lists trusted compressed public keys in hex.
+  `assetCourierAddr` identifies the proof courier advertised in boarding
+  addresses. `assetCourierEndpoints` overrides how the wallet reaches couriers.
 - `maxOperatorFeeSat`, `maxPaymentCLTV`, `signingWorkers`, and `bufferSize` are
   numeric runtime limits. They must be nonnegative safe integers.
 - `maxPaymentCLTV` is the largest total Lightning payment CLTV, in blocks,

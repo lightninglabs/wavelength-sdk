@@ -22,6 +22,19 @@ export const FACADE_METHODS = [
   'openWalletFromPasskey',
   'deposit',
   'receive',
+  'lookupReceive',
+  'promoteVTXO',
+  'payOnActiveChannel',
+  'receiveOnActiveChannel',
+  'refresh',
+  'previewUnilateralExit',
+  'exitBatch',
+  'newAssetBoardingAddress',
+  'listAssetBoardingAddresses',
+  'syncAssetDeposits',
+  'listAssetDeposits',
+  'boardAssetDeposit',
+  'claimAssetDeposit',
   'prepareSend',
   'sendPrepared',
   'list',
@@ -83,6 +96,13 @@ export type MobileConfig = {
   wallet_fee_url?: string;
   wallet_block_headers_source?: string;
   wallet_filter_headers_source?: string;
+  ark_channels_enabled?: boolean;
+  durable_round_runtime?: boolean;
+  assets_enabled?: boolean;
+  asset_group_keys?: string[];
+  asset_courier_addr?: string;
+  asset_courier_endpoints?: string[];
+  swap_notification_issuer?: string;
   swap_server_address?: string;
   swap_server_tls_cert_path?: string;
   swap_server_transport?: ServerTransport;
@@ -142,6 +162,11 @@ export function toMobileConfig(
     wallet_fee_url: config.walletFeeUrl,
     wallet_block_headers_source: config.walletBlockHeadersSource,
     wallet_filter_headers_source: config.walletFilterHeadersSource,
+    durable_round_runtime: config.durableRoundRuntime,
+    assets_enabled: config.assetsEnabled,
+    asset_group_keys: config.assetGroupKeys,
+    asset_courier_addr: config.assetCourierAddr,
+    asset_courier_endpoints: config.assetCourierEndpoints,
     max_operator_fee_sat: config.maxOperatorFeeSat,
     // Keep an explicit zero. The mobile facade distinguishes it from omission
     // and converts it to WithMaxPaymentCLTVDisabled during Start.
@@ -153,6 +178,8 @@ export function toMobileConfig(
   // Leaving the swap server address unset disables the swap subsystem, so omit
   // every swap field when the host asked to run without swaps.
   if (!config.disableSwaps) {
+    out.ark_channels_enabled = config.arkChannelsEnabled;
+    out.swap_notification_issuer = config.swapNotificationIssuer;
     out.swap_server_address = config.swapServerAddress;
     out.swap_server_tls_cert_path = config.swapServerTlsCertPath;
     out.swap_server_transport = serverTransport;

@@ -112,7 +112,8 @@ For a `send` entry, `entry.request?.type` (`'lightning'`, `'onchain'`, or `'ark'
 **Entry phases** sit one level below status and describe *where* a pending operation is in its pipeline. They do not replace status; use both. Common phases include:
 
 - **`request_created`**: the wallet recorded the intent but nothing external has happened yet.
-- **`waiting_for_payment`**: waiting for a counterparty (Lightning payer, swap funder, or boarding confirmation).
+- **`waiting_for_payment`**: waiting for a payment attempt.
+- **`awaiting_funding`** means a payment attempt has started and the wallet is waiting for the funding output.
 - **`waiting_for_confirmation`**: an on-chain tx is seen but not yet deep enough in the chain.
 - **`payment_detected`** / **`settling`**: value is in motion through Ark, Lightning, or swap machinery.
 - **`confirmed`**: terminal success from the backing subsystem's perspective.

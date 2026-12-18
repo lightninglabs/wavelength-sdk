@@ -10,7 +10,11 @@ const operatorPubkey = "Anm+Zn753LusVaBilc6HCwcCm/zbLc4o2VnygVsW+BeY";
 const testPaymentHash = Buffer.alloc(32, 1).toString("base64");
 const regtestGenesis =
   "0f9188f13cb7b2c71f2a335e3a4fc328bf5beb436012afca590b1a11466e2206";
-const zeroHeader = "00".repeat(80);
+// The wallet verifies the header hash against the regtest genesis block.
+const genesisHeader =
+  "01000000" + "00".repeat(32) +
+  "3ba3edfd7a7b12b27ac72c3e67768f617fc81bc3888a51323a9fb8aa4b1e5e4a" +
+  "dae5494dffff7f2002000000";
 const mailboxQueues = new Map();
 let mailboxSeq = 1;
 
@@ -304,6 +308,13 @@ async function serveAPI(req, res, urlPath) {
     return true;
   }
 
+  // The wallet checks script history before choosing its first scan block.
+  if (/^\/scripthash\/[0-9a-f]{64}$/.test(apiPath)) {
+    json(res, { chain_stats: { tx_count: 0 }, mempool_stats: { tx_count: 0 } });
+
+    return true;
+  }
+
   if (apiPath === "/blocks/tip/height") {
     text(res, "0");
 
@@ -338,7 +349,7 @@ async function serveAPI(req, res, urlPath) {
   }
 
   if (apiPath === `/block/${regtestGenesis}/header`) {
-    text(res, zeroHeader);
+    text(res, genesisHeader);
 
     return true;
   }

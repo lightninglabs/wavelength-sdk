@@ -17,6 +17,12 @@ Call `prepare({ invoice })` from [`useWalletPrepareSend()`](/reference/wavelengt
 and a single-use `sendIntentId`. Pass the result to `sendPrepared()` from
 [`useWalletSend()`](/reference/wavelength-react/#useWalletSend) to execute.
 
+For an amountless invoice, ask the payer for sats and call
+`prepare({ invoice, amountSat })`. To offer Send max, call
+`prepare({ invoice, maxAmount: true })` without `amountSat` and show the
+returned amount and fees before confirmation. A fixed invoice already
+specifies its amount.
+
 The two-step flow lets you show the user the fee before committing. If the
 user cancels, discard the quote and call nothing. For a one-step path, call
 `send({ invoice })` from [`useWalletSend()`](/reference/wavelength-react/#useWalletSend) instead.
