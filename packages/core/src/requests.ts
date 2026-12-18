@@ -131,9 +131,48 @@ export type DepositRequest = {
 export type ReceiveRequest = {
   /** The amount to request, in sats. */
   amountSat: number;
+  /** Invoice creation deadline in seconds. Zero uses the 20s default, up to 300s. */
+  timeoutSeconds?: number;
+  /** Save this key before requesting an invoice to recover it with lookupReceive. */
+  requestId?: string;
   /** An optional memo attached to the invoice. */
   memo?: string;
 };
+
+/** Identifies an earlier invoice request without creating another invoice. */
+export type LookupReceiveRequest = {
+  /** The key originally passed to receive. */
+  requestId: string;
+};
+
+/** Channel invoices do not support receive lookup keys. */
+export type ChannelReceiveRequest = Omit<ReceiveRequest, 'requestId'> & { requestId?: never };
+
+/** A single cooperative submission, which can admit only some inputs. */
+export type CooperativeExitBatchRequest = {
+  /** Distinct VTXO outpoints to exit together. */
+  outpoints: string[];
+  /** Common Bitcoin destination. Omit for one new wallet address. */
+  destination?: string;
+  /** A fresh, single-use UUID for durable admission. */
+  requestId?: string;
+};
+
+/** A manual VTXO refresh. Preview fees before committing to a round. */
+export type RefreshRequest = {
+  /** Leave empty to let the daemon select the VTXOs. */
+  outpoints?: string[];
+  /** True previews fees. False queues the selected outputs. */
+  dryRun: boolean;
+};
+
+export type {
+  BoardAssetDepositRequest,
+  ClaimAssetDepositRequest,
+  NewAssetBoardingAddressRequest,
+  PayOnActiveChannelRequest,
+  PromoteVTXORequest,
+} from './generated.ts';
 
 /**
  * Parameters for sending a payment, as a discriminated union: supply an
@@ -144,8 +183,10 @@ export type SendRequest =
   | {
       /** A Lightning invoice to pay. */
       invoice: string;
-      /** The amount to send, in sats. Ignored on the invoice path: v1 requires an amount-bearing BOLT-11 invoice. */
+      /** Amount in sats for an amountless invoice. Omit for a fixed invoice. */
       amountSat?: number;
+      /** Quote the maximum payable amount for an amountless invoice. Omit amountSat. */
+      maxAmount?: boolean;
       /** An optional note recorded with the activity. */
       note?: string;
       /** An optional cap on the fee, in sats. */
@@ -227,6 +268,10 @@ export type ExitRequest =
       outpoint: string;
       /** Unavailable on the unilateral branch. */
       destination?: never;
+      /** Final Bitcoin payout address. Defaults to a wallet address. */
+      sweepAddress?: string;
+      /** Initial fee rate in sats per vbyte. Zero selects automatic fees. */
+      feeRateSatPerVByte?: number;
       /** The exact acknowledgement required to start unilateral unroll. */
       forceUnrollAck: typeof FORCE_UNROLL_ACK;
     };
@@ -258,6 +303,10 @@ export type ExitSummaryRequest = Record<string, never>;
  * backing wallet needs before Exit can run).
  */
 export type GetExitPlanRequest = {
+  /** Validate and quote this final Bitcoin payout address. */
+  sweepAddress?: string;
+  /** Override the automatic fee rate in sats per vbyte. */
+  feeRateSatPerVByte?: number;
   /** The VTXO outpoints to plan an exit for. */
   outpoints: string[];
   /** An optional confirmation target (in blocks) used to estimate fees. */

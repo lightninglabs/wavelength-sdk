@@ -14,4 +14,4 @@
  * scripts/runtime-version.mjs, so keep the declaration in this exact
  * single-quoted literal form.
  */
-export const RUNTIME_MANIFEST_VERSION = 'v0.2.1';
+export const RUNTIME_MANIFEST_VERSION = 'v0.3.0-rc1';

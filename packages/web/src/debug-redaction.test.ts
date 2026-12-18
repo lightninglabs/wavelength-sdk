@@ -87,6 +87,13 @@ const CASES: Case[] = [
     redactedResult: { Imported: true, IdentityPubKey: '02aa', RecoveryRan: false },
   },
   {
+    method: 'payOnActiveChannel',
+    params: { invoice: 'lnbcrt...', maxFeeSat: 10 },
+    result: { PaymentHash: 'hash', Preimage: 'payment-proof' },
+    redactedParams: { invoice: 'lnbcrt...', maxFeeSat: 10 },
+    redactedResult: { PaymentHash: 'hash', Preimage: R },
+  },
+  {
     method: 'list',
     params: { Limit: 2 },
     result: { Activity: { Entries: [{ Id: 'a', AmountSat: 5 }] } },
@@ -96,6 +103,7 @@ const CASES: Case[] = [
 ];
 
 const SECRETS = [
+  'payment-proof',
   PASSWORD_B64,
   PASSPHRASE_B64,
   ENCIPHERED_SEED,

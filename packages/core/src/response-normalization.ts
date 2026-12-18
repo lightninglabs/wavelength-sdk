@@ -50,6 +50,10 @@ export function normalizeFacadeResult<T = unknown>(
 ): T {
   const camel = camelizeKeys(raw);
   if (method === 'getInfo') return normalizeInfo(camel) as T;
+  if (method === 'listAssetBoardingAddresses' || method === 'listAssetDeposits' ||
+      method === 'syncAssetDeposits') {
+    return nilSlice(camel) as T;
+  }
   const result = object(camel);
   if (!result) return camel as T;
 
@@ -94,6 +98,25 @@ export function normalizeFacadeResult<T = unknown>(
     }
     return normalized as T;
   }
+  case 'lookupReceive':
+    return {
+      ...result,
+      receive: normalizeOptionalObject(result.receive, (receive) =>
+        normalizeFacadeResult('receive', receive)),
+    } as T;
+  case 'refresh':
+    return {
+      ...result,
+      queuedOutpoints: nilSlice(result.queuedOutpoints),
+      feeEstimate: normalizeOptionalObject(result.feeEstimate, (estimate) => ({
+        ...estimate,
+        totalFeeSat: nilPointer(estimate.totalFeeSat),
+      })),
+    } as T;
+  case 'exitBatch':
+    return { ...result, results: nilSlice(result.results) } as T;
+  case 'previewUnilateralExit':
+    return { ...result, entries: nilSlice(result.entries) } as T;
   case 'exit':
     return { ...result, queuedOutpoints: nilSlice(result.queuedOutpoints) } as T;
   case 'exitStatus':
@@ -106,14 +129,24 @@ export function normalizeFacadeResult<T = unknown>(
   case 'exitSummary':
     return { ...result, exits: nilSlice(result.exits) } as T;
   case 'getExitPlan':
-    return { ...result, plans: nilSlice(result.plans) } as T;
+    return {
+      ...result,
+      plans: nilSlice(result.plans),
+      ...(Object.hasOwn(result, 'totalEstimatedFeeSat') && {
+        totalEstimatedFeeSat: nilPointer(result.totalEstimatedFeeSat),
+      }),
+    } as T;
   case 'sweepWallet':
     return { ...result, inputs: nilSlice(result.inputs) } as T;
   case 'deposit':
   case 'receive':
+  case 'receiveOnActiveChannel':
   case 'sendPrepared':
     return {
       ...result,
+      ...(Object.hasOwn(result, 'receiptReference') && {
+        receiptReference: nilPointer(result.receiptReference),
+      }),
       entry: result.entry === undefined
         ? undefined
         : normalizeEntry(result.entry),

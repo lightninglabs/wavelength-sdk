@@ -126,6 +126,32 @@ RCT_EXPORT_MODULE(Wavelength)
       result = MobileDeposit(params, &error);
     } else if ([method isEqualToString:@"receive"]) {
       result = MobileReceive(params, &error);
+    } else if ([method isEqualToString:@"lookupReceive"]) {
+      result = MobileLookupReceive(params, &error);
+    } else if ([method isEqualToString:@"promoteVTXO"]) {
+      result = MobilePromoteVTXO(params, &error);
+    } else if ([method isEqualToString:@"payOnActiveChannel"]) {
+      result = MobilePayOnActiveChannel(params, &error);
+    } else if ([method isEqualToString:@"receiveOnActiveChannel"]) {
+      result = MobileReceiveOnActiveChannel(params, &error);
+    } else if ([method isEqualToString:@"refresh"]) {
+      result = MobileRefresh(params, &error);
+    } else if ([method isEqualToString:@"previewUnilateralExit"]) {
+      result = MobilePreviewUnilateralExit(params, &error);
+    } else if ([method isEqualToString:@"exitBatch"]) {
+      result = MobileExitBatch(params, &error);
+    } else if ([method isEqualToString:@"newAssetBoardingAddress"]) {
+      result = MobileNewAssetBoardingAddress(params, &error);
+    } else if ([method isEqualToString:@"listAssetBoardingAddresses"]) {
+      result = MobileListAssetBoardingAddresses(&error);
+    } else if ([method isEqualToString:@"syncAssetDeposits"]) {
+      result = MobileSyncAssetDeposits(&error);
+    } else if ([method isEqualToString:@"listAssetDeposits"]) {
+      result = MobileListAssetDeposits(&error);
+    } else if ([method isEqualToString:@"boardAssetDeposit"]) {
+      result = MobileBoardAssetDeposit(params, &error);
+    } else if ([method isEqualToString:@"claimAssetDeposit"]) {
+      result = MobileClaimAssetDeposit(params, &error);
     } else if ([method isEqualToString:@"prepareSend"]) {
       result = MobilePrepareSend(params, &error);
     } else if ([method isEqualToString:@"sendPrepared"]) {
