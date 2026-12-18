@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { AlertTriangle, ArrowRight, Check, Info, Link2, Zap } from "lucide-react";
+import { ArrowRight, Check, Info, Link2, Zap } from "lucide-react";
 import {
   PrepareSendResult,
   SendRequest,
@@ -67,17 +67,17 @@ export function SendScreen({
   const isAddress = destination.kind === "address";
   const isAmountlessInvoice =
     isInvoice && destination.amount.status === "amountless";
-  // The daemon ignores amountSat on the invoice path and currently rejects an
-  // amountless invoice outright, so an invoice never asks for an amount. An
-  // address does unless it is sweeping everything.
-  const needsAmount = isAddress && !sweepAll;
+  const canChooseAmount = isAddress || isAmountlessInvoice;
+  const needsAmount = canChooseAmount && !sweepAll;
   const amountReady =
-    !needsAmount || (Number.isInteger(Number(amount)) && Number(amount) > 0);
+    !needsAmount ||
+    (/^\d+$/.test(amount) &&
+      Number.isSafeInteger(Number(amount)) &&
+      Number(amount) > 0);
   // The sweep path has nothing to send when the balance is zero.
-  const sweepReady = !sweepAll || balanceSat > 0;
+  const sweepReady = !sweepAll || balanceSat > 0 || (isAmountlessInvoice && creditSat > 0);
   const canContinue =
     destination.kind !== "empty" &&
-    !isAmountlessInvoice &&
     amountReady &&
     sweepReady &&
     !quoting;
@@ -100,11 +100,6 @@ export function SendScreen({
     return () => clearInterval(id);
   }, [quote]);
 
-  // buildRequest maps the step-one inputs onto the wire shape. sweepAll and
-  // amountSat are mutually exclusive on the wire: the daemon rejects a
-  // sweep_all request that also carries a non-zero amount. The invoice arm
-  // never sends amountSat: the daemon ignores it on that path.
-  //
   // The daemon disables credit unless the request caps it, which would leave
   // invoices below the server's minimum Ark output unpayable. The caps here
   // allow whatever the wallet could fund: credit may come from the existing
@@ -117,6 +112,8 @@ export function SendScreen({
     if (isInvoice) {
       return {
         invoice: trimmed,
+        ...(needsAmount && { amountSat: Number(amount) }),
+        ...(isAmountlessInvoice && sweepAll && { maxAmount: true }),
         maxCreditSat: balanceSat + creditSat,
         maxCreditTopupSat: balanceSat,
         ...common,
@@ -352,7 +349,11 @@ export function SendScreen({
               </span>
               <textarea
                 value={dest}
-                onChange={(e) => setDest(e.target.value)}
+                onChange={(e) => {
+                  setDest(e.target.value);
+                  setAmount("");
+                  setSweepAll(false);
+                }}
                 rows={3}
                 placeholder="lnbc… or tb1q…"
                 className="w-full resize-none border border-border bg-well px-3
@@ -379,17 +380,16 @@ export function SendScreen({
             ) : null}
 
             {isAmountlessInvoice ? (
-              <div className="flex items-start gap-2 border border-warn/35 bg-warn/10 p-3 text-xs text-warn">
-                <AlertTriangle size={14} className="mt-0.5 shrink-0" />
-                This invoice carries no amount. Amountless invoices are not
-                supported yet.
+              <div className="flex items-start gap-2 border border-border bg-well p-3 text-xs text-muted">
+                <Info size={14} className="mt-0.5 shrink-0 text-orange" />
+                This invoice has no amount. Choose how much to pay.
               </div>
             ) : null}
 
-            {isAddress ? (
+            {canChooseAmount ? (
               <ToggleRow
                 title="Send max"
-                subtitle="Sweep the full spendable balance"
+                subtitle={isAmountlessInvoice ? "Quote the most you can pay after fees" : "Sweep the full spendable balance"}
                 on={sweepAll}
                 onChange={setSweepAll}
               />

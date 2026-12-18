@@ -289,9 +289,7 @@ test("a refused lock request shows a retry, not the wipe hatch", async ({
   await expect(page.getByText("Clear all data")).toBeHidden();
 });
 
-// An invoice with an amount in its HRP, an amountless invoice, and an address.
-// The screen must ask for an amount only for the address; the amountless
-// invoice is unsendable in v1, so it gets a notice instead.
+// The amount field depends on the invoice prefix, even before validation.
 const invoiceWithAmount = "lnbcrt500u1p3xnhl2pp5jptserfk3zk4qy42tlucycrfwx";
 const amountlessInvoice = "lnbcrt1p3xnhl2pp5jptserfk3zk4qy42tlucycrfwxhydvle";
 const onchainAddress = "bcrt1qw508d6qejxtdg4y5r3zarvary0c5xw7kygt080";
@@ -328,16 +326,19 @@ test("send screen shows only the fields the destination needs", async ({
   await expect(sendMax).toBeHidden();
   await expect(cont).toBeEnabled();
 
-  // Amountless invoice: v1 cannot send it (the daemon ignores amountSat on
-  // the invoice path and rejects an amountless invoice outright), so the
-  // Amount field stays hidden, the unsupported notice shows, and Continue
-  // stays dead.
+  // A maximum quote must never carry over to a different destination.
   await dest.fill(amountlessInvoice);
-  await expect(amount).toBeHidden();
-  await expect(
-    page.getByText("This invoice carries no amount. Amountless invoices are not supported yet."),
-  ).toBeVisible();
+  await expect(amount).toBeEnabled();
+  await expect(page.getByText("This invoice has no amount.", { exact: false })).toBeVisible();
   await expect(cont).toBeDisabled();
+  await amount.fill("1000");
+  await expect(cont).toBeEnabled();
+  await sendMax.click();
+  await expect(amount).toBeHidden();
+  await expect(cont).toBeDisabled();
+  await dest.fill(invoiceWithAmount);
+  await expect(cont).toBeEnabled();
+  await expect(sendMax).toBeHidden();
 
   // Address: Send max appears; toggling it disables the Amount field.
   await dest.fill(onchainAddress);

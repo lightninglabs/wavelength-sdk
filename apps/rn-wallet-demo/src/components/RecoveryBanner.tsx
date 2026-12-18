@@ -20,6 +20,10 @@ function summarizeRecovered(result: CreateWalletResult): string {
     parts.push(plural(result.recoveredBoardingUTXOs, 'boarding output'));
   }
 
+  if (result.recoveredVHTLCs > 0) {
+    parts.push(plural(result.recoveredVHTLCs, 'pending swap'));
+  }
+
   return parts.join(', ');
 }
 

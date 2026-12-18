@@ -263,7 +263,9 @@ export function ReceiveScreen({
               />
             </div>
             <span className="text-xs text-muted">
-              Waiting for payment. This updates automatically.
+              {match?.progress?.phase === "awaiting_funding"
+                ? "Waiting for funding. This updates automatically."
+                : "Waiting for payment. This updates automatically."}
             </span>
           </div>
         </Band>
