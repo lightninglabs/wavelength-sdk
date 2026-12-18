@@ -34,8 +34,9 @@ cd wavelength-mobile
 ```
 
 The wrappers link the `Wavewalletdk` native bindings, which are not checked in.
-The fetch scripts download them from the wavelength GitHub release and stage
-them where the build expects:
+Run the staging scripts for the platforms you need. Each script reads its
+platform's pin. A commit pin builds the binding from source with the repo's
+bridge patch. A release tag downloads the packaged binding.
 
 ```bash title="Terminal"
 # Android: stages Wavewalletdk.aar under android/walletkit/libs
@@ -45,8 +46,9 @@ them where the build expects:
 ./scripts/fetch-xcframework.sh
 ```
 
-Both scripts pull the release with the [`gh` CLI](https://cli.github.com/), so
-sign in with `gh auth login` first. Toolchain requirements and pinned versions
+Sign in with the [`gh` CLI](https://cli.github.com/) before fetching.
+Source builds require Go and gomobile, plus Xcode on macOS for iOS or the
+Android SDK, NDK and a JDK for Android. Toolchain requirements and pinned versions
 live in the upstream
 [Android workflow](https://github.com/lightninglabs/wavelength-mobile/blob/main/docs/android.md)
 doc.

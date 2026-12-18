@@ -13,6 +13,8 @@ A **cooperative leave** is the normal way to move Ark balance to a plain on-chai
 
 In Wavelength this is the default when you send to an on-chain address (`prepareSend` / `send` with `onchainAddress`) or call `exit({ outpoint, destination })` with a destination set. Activity shows up as kind **`exit`** (or a **`send`** on the on-chain rail). The path is **`cooperative`** in the exit result.
 
+To send several VTXOs to the same address in one request, use [`client.exitBatch({ outpoints, destination })`](/reference/wavelength-core/#exitBatch). Check the result for each input. The daemon can accept some and reject others. The standalone `exitBatch()` helper submits each outpoint separately.
+
 Cooperative leave requires a **live, honest operator**. It is cheaper and faster than unilateral exit: one batch transaction (plus normal mining confirmation) rather than a chain of proof and checkpoint transactions you broadcast yourself. Round completion is asynchronous; the entry may stay pending through `settling` until the leave output confirms.
 
 <Callout type="tip">

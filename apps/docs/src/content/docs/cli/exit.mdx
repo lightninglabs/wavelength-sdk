@@ -48,6 +48,42 @@ names the command to use to follow that mode.
 
 ## Subcommands
 
+### `exit batch`
+
+Queues one cooperative exit through [`WalletService.ExitBatch`](/api/wallet/exit-batch/).
+Inputs may come from different rounds. Each gets its own output to the same
+address. The command prints results in request order and exits nonzero if
+any input failed or has an unknown outcome. Check wallet activity and the
+state of each input before resubmitting. Accepted inputs are queued locally
+and still need confirmation.
+
+| Flag | Default | Description |
+|---|---|---|
+| `--outpoint` | Required | Repeat once per distinct VTXO, as `txid:vout`. |
+| `--onchain-address` | New wallet address | Common destination for all outputs. |
+| `--dry-run` | `false` | Validate and print the request locally. |
+
+```bash title="Terminal"
+wavecli exit batch --outpoint TXID:0 --outpoint TXID:1 --dry-run
+```
+
+### `exit export`
+
+Exports signed transactions with [`WalletService.ExportExit`](/api/wallet/export-exit/).
+The VTXO remains available and no exit starts. Anyone with the bundle can
+see the transaction history and initiate the unroll. The broadcaster must
+supply fee inputs.
+
+| Flag | Default | Description |
+|---|---|---|
+| `--outpoint` | Required | Target VTXO as `txid:vout`. |
+| `--sweep-address` | Omitted | Include a signed final sweep to this Bitcoin address. |
+| `--output` | stdout | Write JSON to a new private file. Existing files are refused. |
+
+```bash title="Terminal"
+wavecli exit export --outpoint TXID:0 --output ancestry.json
+```
+
 ### `exit status`
 
 Returns the status of a forced unroll job for one outpoint. By default the
@@ -110,6 +146,6 @@ A forced unroll pays on-chain fees and cannot be combined with a custom
 ## Underlying RPC
 
 The default cooperative path calls [`WalletService.Exit`](/api/wallet/exit/).
-The subcommands call [`WalletService.ExitStatus`](/api/wallet/exit-status/),
+The status, summary and plan subcommands call [`WalletService.ExitStatus`](/api/wallet/exit-status/),
 [`WalletService.ExitSummary`](/api/wallet/exit-summary/), and
 [`WalletService.GetExitPlan`](/api/wallet/get-exit-plan/).

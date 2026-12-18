@@ -30,7 +30,7 @@ activity, list, send, and exit type families. There is no need to also depend
 on `@lightninglabs/wavelength-core` directly.
 </Callout>
 
-export const createNativeClientSig = `function createNativeClient(): ExternalSeedWalletClient`;
+export const createNativeClientSig = `function createNativeClient(): EmbeddedWalletClient`;
 
 export const createNativeWalletEngineSig = `function createNativeWalletEngine(
   options?: NativeWalletEngineOptions,
@@ -99,7 +99,7 @@ The per-network endpoint values are on the
 <ApiSymbol name="createNativeClient" kind="function">
 
 Creates and returns an
-[`ExternalSeedWalletClient`](/reference/wavelength-core/#ExternalSeedWalletClient)
+[`EmbeddedWalletClient`](/reference/wavelength-core/#EmbeddedWalletClient)
 backed by the React Native transport: the daemon compiled into the app via the
 gomobile bindings. Takes no options in this release. Activity arrives as typed
 `activity` events, re-emitted here from native `wavelengthActivity` device
@@ -107,7 +107,7 @@ events.
 
 <Signature title="wavelength-react-native.d.ts" code={createNativeClientSig} />
 
-<Returns type="ExternalSeedWalletClient">
+<Returns type="EmbeddedWalletClient">
 A live client instance. Call `ready()` (resolves immediately, since the
 runtime is already compiled in) then `start(config)` to boot the daemon.
 </Returns>
