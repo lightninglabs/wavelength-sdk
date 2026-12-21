@@ -1,0 +1,83 @@
+---
+title: channel
+description: Open a private Lightning channel from your Ark balance, pay and receive invoices, and return the balance to Ark.
+---
+
+Start `waved` with `--swap.arkchannelsenabled`, the `lwwallet` backend and
+continuous mailbox processing. The hub must support channels. Keep the wallet
+running while waiting for a payment and back up `channel.sqlite` with your
+Ark recovery data.
+
+## Flags
+
+`channel` accepts the [global flags](/cli/#connecting). For commands that
+take a channel ID, pass the 32 bytes in hex or standard base64.
+
+## Example
+
+Open a channel with 100,000 sats and check its balance.
+
+```bash title="Terminal"
+wavecli channel create 100000
+wavecli channel list
+```
+
+## Subcommands
+
+### `channel create <amount-sat>`
+
+Moves the requested amount from your Ark balance into a channel with
+`ArkChannelService.PromoteVTXO`. The CLI retries transient errors with
+the same key. Save that key if you need to resume the request.
+
+| Flag | Default | Description |
+|---|---|---|
+| `--idempotency-key` | Generated and printed to stderr | Reuse only for the same channel creation request. |
+| `--yes` | `false` | Approve funding without a prompt. |
+
+### `channel list`
+
+Calls `ArkChannelService.ListChannels` to show recoverable channels and live
+balances. Takes no command-specific flags.
+
+### `channel get <channel-id>`
+
+Calls `ArkChannelService.GetChannel` to inspect one channel. Takes no
+command-specific flags.
+
+### `channel pay <bolt11>`
+
+Pays a public Lightning invoice from channel liquidity with
+`ArkChannelService.PayLightningInvoice`. Spending creates room to receive.
+
+| Flag | Default | Description |
+|---|---|---|
+| `--max-fee-sat` | `1000` | Maximum routing fee in sats. |
+| `--yes` | `false` | Approve payment without a prompt. |
+
+### `channel receive <amount-sat>`
+
+Calls `SwapClientService.StartReceive` with `active_channel_only` set.
+The channel still needs enough inbound capacity when the payment arrives.
+
+| Flag | Default | Description |
+|---|---|---|
+| `--memo` | Empty | Invoice description. |
+
+### `channel refresh <channel-id>`
+
+Closes the channel cooperatively and returns the balance to Ark as fresh
+VTXOs through `ArkChannelService.RefreshChannel`.
+
+| Flag | Default | Description |
+|---|---|---|
+| `--yes` | `false` | Approve the cooperative close without a prompt. |
+
+### `channel force-close <channel-id>`
+
+Calls `ArkChannelService.MaterializeAndForceClose` to bring the channel
+on chain and close it unilaterally. This incurs on-chain fees.
+
+| Flag | Default | Description |
+|---|---|---|
+| `--yes` | `false` | Approve the on-chain close without a prompt. |

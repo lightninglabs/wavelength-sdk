@@ -57,6 +57,12 @@ Before starting a unilateral exit, call `client.getExitPlan({ outpoints })`
 hook) to preview funding requirements for each VTXO. Show the `plans`
 summary to the user so they can make an informed decision before broadcasting.
 
+For a combined estimate, use
+[`client.previewUnilateralExit`](/reference/wavelength-core/#previewUnilateralExit).
+The preview counts shared transactions once. You can specify a final
+`sweepAddress` and `feeRateSatPerVByte`. Pass the same options to each
+unilateral `exit` after approval. The preview does not reserve inputs.
+
 Pass `confTarget` (in blocks) to influence the fee rate used for the
 recommended-funding estimate, the same way you would for other fee-sensitive
 calls.

@@ -113,6 +113,20 @@ export type RuntimeConfig = {
   swapServerInsecure?: boolean;
   /** Path to the daemon-owned SQLite database that stores swap state. */
   swapDatabaseFileName?: string;
+  /** Enable Ark channels with lwwallet, continuous mailbox processing and a compatible hub. */
+  arkChannelsEnabled?: boolean;
+  /** Persist round progress across restarts. */
+  durableRoundRuntime?: boolean;
+  /** Enable experimental Taproot Assets on regtest. */
+  assetsEnabled?: boolean;
+  /** Group keys for assets the wallet accepts. */
+  assetGroupKeys?: string[];
+  /** Proof courier advertised in asset addresses. */
+  assetCourierAddr?: string;
+  /** Overrides for remote proof couriers or their TLS certificates. */
+  assetCourierEndpoints?: string[];
+  /** Issuer for swap notifications. */
+  swapNotificationIssuer?: string;
   /** Disables Lightning swaps and omits every swap configuration field. */
   disableSwaps?: boolean;
   /**
@@ -170,6 +184,9 @@ export function validateRuntimeConfig(
   }
   if (config.network === 'mainnet' && config.allowMainnet !== true) {
     invalidConfig('mainnet requires allowMainnet: true');
+  }
+  if (config.arkChannelsEnabled && (walletType !== 'lwwallet' || config.disableSwaps)) {
+    invalidConfig('arkChannelsEnabled requires lwwallet and swaps');
   }
   if (walletType === 'lwwallet') {
     for (const field of btcwalletOnly) {

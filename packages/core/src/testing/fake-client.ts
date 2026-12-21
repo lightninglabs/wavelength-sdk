@@ -8,7 +8,15 @@
 // `startActivity()` are separately controllable so the readiness and
 // activity-stream backoff paths can be driven step by step.
 import type {
+  ActivityStreamOptions,
+  AssetBoardingAddress,
+  AssetDeposit,
   Balance,
+  BoardAssetDepositRequest,
+  ChannelReceiveRequest,
+  ClaimAssetDepositRequest,
+  CooperativeExitBatchRequest,
+  CooperativeExitBatchResult,
   CreateWalletRequest,
   CreateWalletResult,
   DepositRequest,
@@ -24,24 +32,33 @@ import type {
   GetExitPlanResult,
   ListRequest,
   ListResult,
+  LookupReceiveRequest,
+  LookupReceiveResult,
+  NewAssetBoardingAddressRequest,
   OpenWalletFromPasskeyRequest,
   OpenWalletFromPasskeyResult,
+  PayOnActiveChannelRequest,
+  PayOnActiveChannelResult,
   PrepareSendResult,
+  PromoteVTXORequest,
+  PromoteVTXOResult,
   ReceiveRequest,
   ReceiveResult,
+  RefreshRequest,
+  RefreshResult,
   RuntimeConfig,
   SendRequest,
   SendResult,
   SweepWalletRequest,
   SweepWalletResult,
+  UnilateralExitPreview,
   UnlockWalletRequest,
   UnlockWalletResult,
-  ActivityStreamOptions,
+  WalletInfo,
+  WalletStatus,
   WavelengthClient,
   WavelengthEvent,
   WavelengthListener,
-  WalletInfo,
-  WalletStatus,
 } from '../index.ts';
 
 // A promise with its resolve/reject pulled out, for controlling ready() and
@@ -209,6 +226,58 @@ export class FakeWavelengthClient implements WavelengthClient {
 
   receive(req: ReceiveRequest): Promise<ReceiveResult> {
     return this.run('receive', [req], () => ({}) as ReceiveResult);
+  }
+
+  lookupReceive(req: LookupReceiveRequest): Promise<LookupReceiveResult> {
+    return this.run('lookupReceive', [req], () => ({}) as LookupReceiveResult);
+  }
+
+  promoteVTXO(req: PromoteVTXORequest): Promise<PromoteVTXOResult> {
+    return this.run('promoteVTXO', [req], () => ({}) as PromoteVTXOResult);
+  }
+
+  payOnActiveChannel(req: PayOnActiveChannelRequest): Promise<PayOnActiveChannelResult> {
+    return this.run('payOnActiveChannel', [req], () => ({}) as PayOnActiveChannelResult);
+  }
+
+  receiveOnActiveChannel(req: ChannelReceiveRequest): Promise<ReceiveResult> {
+    return this.run('receiveOnActiveChannel', [req], () => ({}) as ReceiveResult);
+  }
+
+  refresh(req: RefreshRequest): Promise<RefreshResult> {
+    return this.run('refresh', [req], () => ({}) as RefreshResult);
+  }
+
+  previewUnilateralExit(req: GetExitPlanRequest): Promise<UnilateralExitPreview> {
+    return this.run('previewUnilateralExit', [req], () => ({}) as UnilateralExitPreview);
+  }
+
+  exitBatch(req: CooperativeExitBatchRequest): Promise<CooperativeExitBatchResult> {
+    return this.run('exitBatch', [req], () => ({}) as CooperativeExitBatchResult);
+  }
+
+  newAssetBoardingAddress(req: NewAssetBoardingAddressRequest): Promise<AssetBoardingAddress> {
+    return this.run('newAssetBoardingAddress', [req], () => ({}) as AssetBoardingAddress);
+  }
+
+  listAssetBoardingAddresses(): Promise<AssetBoardingAddress[]> {
+    return this.run('listAssetBoardingAddresses', [], () => []);
+  }
+
+  syncAssetDeposits(): Promise<AssetDeposit[]> {
+    return this.run('syncAssetDeposits', [], () => []);
+  }
+
+  listAssetDeposits(): Promise<AssetDeposit[]> {
+    return this.run('listAssetDeposits', [], () => []);
+  }
+
+  boardAssetDeposit(req: BoardAssetDepositRequest): Promise<AssetDeposit> {
+    return this.run('boardAssetDeposit', [req], () => ({}) as AssetDeposit);
+  }
+
+  claimAssetDeposit(req: ClaimAssetDepositRequest): Promise<AssetDeposit> {
+    return this.run('claimAssetDeposit', [req], () => ({}) as AssetDeposit);
   }
 
   prepareSend(req: SendRequest): Promise<PrepareSendResult> {

@@ -1,6 +1,28 @@
 import type {
   OpenWalletResult,
+  ReceiveResult,
   SendResult as SendResultWire,
+} from './generated.ts';
+
+/** A missing invoice is distinct from a failed lookup, which rejects. */
+export type LookupReceiveResult =
+  | { found: false; receive?: never }
+  | { found: true; receive: ReceiveResult };
+
+export type {
+  AssetBoardingAddress,
+  AssetDeposit,
+  AssetUnits,
+  ExitBatchResult as CooperativeExitBatchResult,
+  ExitBatchInputResult,
+  ExitBatchOutcome,
+  LightningReceiptReference,
+  PayOnActiveChannelResult,
+  PromoteVTXOResult,
+  RefreshFeeEstimate,
+  RefreshResult,
+  UnilateralExitPreview,
+  UnilateralExitTarget,
 } from './generated.ts';
 
 /**
@@ -126,6 +148,9 @@ export {
   ListViewActivity,
   ListViewVTXOs,
   ListViewOnchain,
+  ExitBatchAccepted,
+  ExitBatchFailed,
+  ExitBatchUnknown,
   ExitPathCooperative,
   ExitPathUnilateral,
   ExitPathUnilateralFallback,
@@ -150,6 +175,7 @@ export {
   EntryStatusFailed,
   EntryPhaseUnspecified,
   EntryPhaseRequestCreated,
+  EntryPhaseAwaitingFunding,
   EntryPhaseWaitingForPayment,
   EntryPhasePaymentDetected,
   EntryPhaseSettling,

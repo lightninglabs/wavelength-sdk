@@ -1,38 +1,55 @@
 import type {
+  BoardAssetDepositRequest,
+  ChannelReceiveRequest,
+  ClaimAssetDepositRequest,
+  CooperativeExitBatchRequest,
   CreateWalletRequest,
   DepositRequest,
-  ExternalSeedWalletRequest,
   ExitRequest,
   ExitStatusRequest,
   ExitSummaryRequest,
+  ExternalSeedWalletRequest,
   GetExitPlanRequest,
   ListRequest,
+  LookupReceiveRequest,
+  NewAssetBoardingAddressRequest,
   OpenWalletFromPasskeyRequest,
+  PayOnActiveChannelRequest,
+  PromoteVTXORequest,
   ReceiveRequest,
+  RefreshRequest,
   SendRequest,
   SweepWalletRequest,
   UnlockWalletRequest,
 } from './requests.ts';
 import { validateExternalSeedWalletRequest } from './requests.ts';
 import type {
+  AssetBoardingAddress,
+  AssetDeposit,
   Balance,
+  CooperativeExitBatchResult,
   CreateWalletResult,
   DepositResult,
-  ExternalSeedWalletOpenResult,
   ExitResult,
   ExitStatusResult,
   ExitSummaryResult,
+  ExternalSeedWalletOpenResult,
   GetExitPlanResult,
   ListResult,
+  LookupReceiveResult,
   OpenWalletFromPasskeyResult,
+  PayOnActiveChannelResult,
   PrepareSendResult,
+  PromoteVTXOResult,
   ReceiveResult,
+  RefreshResult,
   SendResult,
   SweepWalletResult,
+  UnilateralExitPreview,
   UnlockWalletResult,
 } from './results.ts';
 import { validateRuntimeConfig, type RuntimeConfig } from './config.ts';
-import type { ExternalSeedWalletClient } from './client.ts';
+import type { EmbeddedWalletClient } from './client.ts';
 import type { WavelengthEvent, WavelengthListener } from './events.ts';
 import type { WalletInfo, WalletStatus } from './state.ts';
 import type { FacadeMethod, ServerTransport } from './facade.ts';
@@ -56,7 +73,7 @@ import {
 
 /**
  * Implements the transport-agnostic half of
- * {@link ExternalSeedWalletClient}: every RPC verb is expressed in terms of
+ * {@link EmbeddedWalletClient}: every RPC verb is expressed in terms of
  * the abstract invokeFacade, so a transport (web wasm, React Native gomobile,
  * or a future one) supplies only the pipe: invokeFacade, ready, the
  * activity-stream plumbing, and its {@link ServerTransport} flavor. The shared
@@ -64,7 +81,7 @@ import {
  * catalog, public contract, native dispatch, and response normalization remain
  * separate synchronization points.
  */
-export abstract class BaseWavelengthClient implements ExternalSeedWalletClient {
+export abstract class BaseWavelengthClient implements EmbeddedWalletClient {
   protected readonly listeners = new Set<WavelengthListener>();
 
   // Serializes runtime lifecycle operations for transports that route start and
@@ -267,6 +284,58 @@ export abstract class BaseWavelengthClient implements ExternalSeedWalletClient {
 
   receive(req: ReceiveRequest): Promise<ReceiveResult> {
     return this.callFacade<ReceiveResult>('receive', req);
+  }
+
+  lookupReceive(req: LookupReceiveRequest): Promise<LookupReceiveResult> {
+    return this.callFacade<LookupReceiveResult>('lookupReceive', req);
+  }
+
+  promoteVTXO(req: PromoteVTXORequest): Promise<PromoteVTXOResult> {
+    return this.callFacade<PromoteVTXOResult>('promoteVTXO', req);
+  }
+
+  payOnActiveChannel(req: PayOnActiveChannelRequest): Promise<PayOnActiveChannelResult> {
+    return this.callFacade<PayOnActiveChannelResult>('payOnActiveChannel', req);
+  }
+
+  receiveOnActiveChannel(req: ChannelReceiveRequest): Promise<ReceiveResult> {
+    return this.callFacade<ReceiveResult>('receiveOnActiveChannel', req);
+  }
+
+  refresh(req: RefreshRequest): Promise<RefreshResult> {
+    return this.callFacade<RefreshResult>('refresh', req);
+  }
+
+  previewUnilateralExit(req: GetExitPlanRequest): Promise<UnilateralExitPreview> {
+    return this.callFacade<UnilateralExitPreview>('previewUnilateralExit', req);
+  }
+
+  exitBatch(req: CooperativeExitBatchRequest): Promise<CooperativeExitBatchResult> {
+    return this.callFacade<CooperativeExitBatchResult>('exitBatch', req);
+  }
+
+  newAssetBoardingAddress(req: NewAssetBoardingAddressRequest): Promise<AssetBoardingAddress> {
+    return this.callFacade<AssetBoardingAddress>('newAssetBoardingAddress', req);
+  }
+
+  listAssetBoardingAddresses(): Promise<AssetBoardingAddress[]> {
+    return this.callFacade<AssetBoardingAddress[]>('listAssetBoardingAddresses');
+  }
+
+  syncAssetDeposits(): Promise<AssetDeposit[]> {
+    return this.callFacade<AssetDeposit[]>('syncAssetDeposits');
+  }
+
+  listAssetDeposits(): Promise<AssetDeposit[]> {
+    return this.callFacade<AssetDeposit[]>('listAssetDeposits');
+  }
+
+  boardAssetDeposit(req: BoardAssetDepositRequest): Promise<AssetDeposit> {
+    return this.callFacade<AssetDeposit>('boardAssetDeposit', req);
+  }
+
+  claimAssetDeposit(req: ClaimAssetDepositRequest): Promise<AssetDeposit> {
+    return this.callFacade<AssetDeposit>('claimAssetDeposit', req);
   }
 
   // prepareSend quotes a payment without dispatching it, returning the fee and a

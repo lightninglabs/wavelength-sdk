@@ -9,6 +9,9 @@
 export const ACRONYM_OVERRIDES: Record<string, string> = {
   ID: 'id',
   VTXOs: 'vtxos',
+  ActivityID: 'activityId',
+  RequestID: 'requestId',
+  ChannelID: 'channelId',
   SendIntentID: 'sendIntentId',
 };
 

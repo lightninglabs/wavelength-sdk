@@ -79,7 +79,12 @@ execFileSync(tygoBin(), ['generate', '--config', cfg], {
   stdio: 'inherit',
 });
 
-const raw = readFileSync(wireTs, 'utf8');
+// AssetUnits.MarshalJSON uses decimal strings to preserve uint64 precision.
+// The receipt reference aliases a waved type outside tygo's input package.
+const raw = readFileSync(wireTs, 'utf8')
+  .replace(/^export type AssetUnits = number .*;$/m, 'export type AssetUnits = string;')
+  .replace(/^export type LightningReceiptReference = any .*;$/m,
+    "export type LightningReceiptReference = { source: 'lightning_swap' | 'credit_receive'; id: string };");
 
 // 2. camelCase the interface field names only. The pattern matches an indented
 //    `Name:` / `Name?:` (interface properties); it never matches `export

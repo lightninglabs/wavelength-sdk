@@ -305,7 +305,9 @@ export function ReceiveScreen({
               />
             </View>
             <Text style={styles.waiting}>
-              Waiting for payment. This updates automatically.
+              {match?.progress?.phase === 'awaiting_funding'
+                ? 'Waiting for funding. This updates automatically.'
+                : 'Waiting for payment. This updates automatically.'}
             </Text>
           </View>
         </Band>

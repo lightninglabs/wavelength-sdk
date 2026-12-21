@@ -32,7 +32,7 @@ exit type families. There is no need to also depend on
 
 export const createWebClientSig = `function createWebClient(
   options?: WebClientOptions,
-): ExternalSeedWalletClient`;
+): EmbeddedWalletClient`;
 
 export const webClientOptionsSig = `type WebClientOptions = {
   workerURL?: string;
@@ -56,7 +56,7 @@ export const webWalletEngineOptionsSig = `type WebWalletEngineOptions = WebClien
 
 export const runtimeThreadSig = `type RuntimeThread = 'main' | 'worker';`;
 
-export const mainThreadWavelengthClientSig = `class MainThreadWavelengthClient implements ExternalSeedWalletClient {
+export const mainThreadWavelengthClientSig = `class MainThreadWavelengthClient implements EmbeddedWalletClient {
   constructor(options?: WebClientOptions);
 }`;
 
@@ -171,7 +171,7 @@ The per-network endpoint values are on the
 <ApiSymbol name="createWebClient" kind="function">
 
 Creates and returns an
-[`ExternalSeedWalletClient`](/reference/wavelength-core/#ExternalSeedWalletClient)
+[`EmbeddedWalletClient`](/reference/wavelength-core/#EmbeddedWalletClient)
 that runs the embedded daemon in the browser. Call once at application startup,
 then wrap it with
 [`createWalletEngine`](/reference/wavelength-core/#createWalletEngine) from `@lightninglabs/wavelength-core` (or use
@@ -186,7 +186,7 @@ transport ([`WorkerWavelengthClient`](#transports)); pass `runtimeThread:
   { name: 'options', type: 'WebClientOptions', desc: 'Optional browser-specific settings. Defaults to worker-thread mode with page-relative runtime assets.' },
 ]} />
 
-<Returns type="ExternalSeedWalletClient">
+<Returns type="EmbeddedWalletClient">
 A live client instance. Call `ready()` to wait for the WASM runtime to load, then `start(config)` to boot the daemon.
 </Returns>
 
@@ -282,7 +282,7 @@ export function Root() {
 <ApiSymbol name="MainThreadWavelengthClient" kind="class">
 
 Runs the wasm runtime on the page's main thread. It implements
-[`ExternalSeedWalletClient`](/reference/wavelength-core/#ExternalSeedWalletClient)
+[`EmbeddedWalletClient`](/reference/wavelength-core/#EmbeddedWalletClient)
 directly and is
 the escape hatch for environments without Web Worker support (or where
 main-thread execution is preferred for another reason). Unlike worker mode it

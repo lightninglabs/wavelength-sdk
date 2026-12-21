@@ -166,6 +166,7 @@ export function ActivityRow({ entry }: { entry: Entry }) {
           <InvoiceDialogBody
             titleId={invoiceTitleId}
             invoice={invoice}
+            awaitingFunding={entry.progress?.phase === "awaiting_funding"}
             amountSat={entry.amountSat ?? 0}
             onClose={() => setInvoiceOpen(false)}
           />
@@ -181,11 +182,13 @@ export function ActivityRow({ entry }: { entry: Entry }) {
 function InvoiceDialogBody({
   titleId,
   invoice,
+  awaitingFunding,
   amountSat,
   onClose,
 }: {
   titleId: string;
   invoice: string;
+  awaitingFunding: boolean;
   amountSat: number;
   onClose: () => void;
 }) {
@@ -202,7 +205,7 @@ function InvoiceDialogBody({
           <h2 id={titleId} className="text-base font-semibold text-fg">
             Lightning invoice
           </h2>
-          <p className="mt-0.5 text-xs text-muted">Waiting for payment</p>
+          <p className="mt-0.5 text-xs text-muted">{awaitingFunding ? "Waiting for funding" : "Waiting for payment"}</p>
         </div>
         <div className="text-right font-mono text-base font-medium tabular-nums text-fg">
           {formatSats(Math.abs(amountSat))}

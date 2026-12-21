@@ -46,8 +46,8 @@ export const RUNTIME_ASSET_FILES: readonly string[] =
  */
 export const RUNTIME_ASSET_DIGESTS: Readonly<Record<string, string>> =
   Object.freeze({
-    'wavewalletdk.wasm': 'sha256-tlxcBIzbHf96iFPEz5FXfSRxe2xnspHBnEj7pqjBhP0=',
-    'wavewalletdk.wasm.gz': 'sha256-lpQnRJ+0lZ+3I9gQQs1cTcV0mWGqyJhDejRvBI29rWI=',
+    'wavewalletdk.wasm': 'sha256-ja7JFxh3gldpDxFpUoIaujm12DNn5TJvquZzuj2vbUw=',
+    'wavewalletdk.wasm.gz': 'sha256-wO6HxjGP1eEmu9fnp8j1sdnq085trydPafsRQWemw+k=',
     'wasm_exec.js': 'sha256-DJSfSZb5qJaY5LXFht4yJJw7abe6rbZNIgBzzASsuhQ=',
     'sqlite-bridge.js': 'sha256-kpX8OUkepu51hzYlkgpOCPXzo+LARvUM3nkSveZSXRs=',
     'sqlite-worker.js': 'sha256-0n/tQALRgOug0J4lxN5u2tlZPV7DOffcfN8dUa1L77M=',

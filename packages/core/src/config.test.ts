@@ -73,6 +73,16 @@ describe('validateRuntimeConfig', () => {
       { walletType: 'btcwallet', walletEsploraUrl: 'https://esplora' },
       'grpc',
     ],
+    [
+      'Ark channels with btcwallet',
+      { arkChannelsEnabled: true, walletType: 'btcwallet' },
+      'grpc',
+    ],
+    [
+      'Ark channels with swaps disabled',
+      { arkChannelsEnabled: true, disableSwaps: true },
+      'rest',
+    ],
     ['web Ark cert path', { arkServerTlsCertPath: '/tmp/ark.pem' }, 'rest'],
     ['web swap cert path', { swapServerTlsCertPath: '/tmp/swap.pem' }, 'rest'],
     ['fractional buffer', { bufferSize: 1.5 }, 'grpc'],

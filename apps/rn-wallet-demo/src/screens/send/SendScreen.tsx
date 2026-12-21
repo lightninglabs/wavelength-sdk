@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
-import { AlertTriangle, ArrowRight, Check, Info, Link2, Zap } from 'lucide-react-native';
+import { ArrowRight, Check, Info, Link2, Zap } from 'lucide-react-native';
 import {
   PrepareSendResult,
   SendRequest,
@@ -102,22 +102,6 @@ const makeStyles = (p: Palette) => ({
   hintValue: {
     color: p.text,
     fontFamily: fonts.mono,
-  },
-  notice: {
-    alignItems: 'flex-start' as const,
-    backgroundColor: p.warnSoft,
-    borderColor: p.warn,
-    borderWidth: 1,
-    flexDirection: 'row' as const,
-    gap: 8,
-    padding: 12,
-  },
-  noticeText: {
-    color: p.warn,
-    flex: 1,
-    fontFamily: fonts.sans,
-    fontSize: 12,
-    lineHeight: 18,
   },
   recap: {
     alignItems: 'center' as const,
@@ -224,17 +208,17 @@ export function SendScreen({
   const isAddress = destination.kind === 'address';
   const isAmountlessInvoice =
     isInvoice && destination.amount.status === 'amountless';
-  // The daemon ignores amountSat on the invoice path and currently rejects an
-  // amountless invoice outright, so an invoice never asks for an amount. An
-  // address does unless it is sweeping everything.
-  const needsAmount = isAddress && !sweepAll;
+  const canChooseAmount = isAddress || isAmountlessInvoice;
+  const needsAmount = canChooseAmount && !sweepAll;
   const amountReady =
-    !needsAmount || (Number.isInteger(Number(amount)) && Number(amount) > 0);
+    !needsAmount ||
+    (/^\d+$/.test(amount) &&
+      Number.isSafeInteger(Number(amount)) &&
+      Number(amount) > 0);
   // The sweep path has nothing to send when the balance is zero.
-  const sweepReady = !sweepAll || balanceSat > 0;
+  const sweepReady = !sweepAll || balanceSat > 0 || (isAmountlessInvoice && creditSat > 0);
   const canContinue =
     destination.kind !== 'empty' &&
-    !isAmountlessInvoice &&
     amountReady &&
     sweepReady &&
     !quoting;
@@ -257,11 +241,6 @@ export function SendScreen({
     return () => clearInterval(id);
   }, [quote]);
 
-  // buildRequest maps the step-one inputs onto the wire shape. sweepAll and
-  // amountSat are mutually exclusive on the wire: the daemon rejects a
-  // sweep_all request that also carries a non-zero amount. The invoice arm
-  // never sends amountSat: the daemon ignores it on that path.
-  //
   // The daemon disables credit unless the request caps it, which would leave
   // invoices below the server's minimum Ark output unpayable. The caps here
   // allow whatever the wallet could fund: credit may come from the existing
@@ -274,6 +253,8 @@ export function SendScreen({
     if (isInvoice) {
       return {
         invoice: trimmed,
+        ...(needsAmount && { amountSat: Number(amount) }),
+        ...(isAmountlessInvoice && sweepAll && { maxAmount: true }),
         maxCreditSat: balanceSat + creditSat,
         maxCreditTopupSat: balanceSat,
         ...common,
@@ -509,7 +490,11 @@ export function SendScreen({
             <Text style={styles.eyebrow}>Invoice or address</Text>
             <TextInput
               value={dest}
-              onChangeText={setDest}
+              onChangeText={(value) => {
+                setDest(value);
+                setAmount('');
+                setSweepAll(false);
+              }}
               multiline
               placeholder="lnbc… or tb1q…"
               placeholderTextColor={palette.faint}
@@ -539,19 +524,18 @@ export function SendScreen({
           ) : null}
 
           {isAmountlessInvoice ? (
-            <View style={styles.notice}>
-              <AlertTriangle size={14} color={palette.warn} style={{ marginTop: 2 }} />
-              <Text style={styles.noticeText}>
-                This invoice carries no amount. Amountless invoices are not
-                supported yet.
+            <View style={styles.hint}>
+              <Info size={14} color={palette.orange} style={{ marginTop: 2 }} />
+              <Text style={styles.hintText}>
+                This invoice has no amount. Choose how much to pay.
               </Text>
             </View>
           ) : null}
 
-          {isAddress ? (
+          {canChooseAmount ? (
             <ToggleRow
               title="Send max"
-              subtitle="Sweep the full spendable balance"
+              subtitle={isAmountlessInvoice ? 'Quote the most you can pay after fees' : 'Sweep the full spendable balance'}
               on={sweepAll}
               onChange={setSweepAll}
             />

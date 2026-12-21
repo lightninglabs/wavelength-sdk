@@ -4,35 +4,52 @@ import type { FacadeMethod } from './facade.ts';
 import type { WalletInfo, WalletStatus } from './state.ts';
 import type { ActivityStreamOptions } from './activity-options.ts';
 import type {
+  BoardAssetDepositRequest,
+  ChannelReceiveRequest,
+  ClaimAssetDepositRequest,
+  CooperativeExitBatchRequest,
   CreateWalletRequest,
   DepositRequest,
-  ExternalSeedWalletRequest,
   ExitRequest,
   ExitStatusRequest,
   ExitSummaryRequest,
+  ExternalSeedWalletRequest,
   GetExitPlanRequest,
   ListRequest,
+  LookupReceiveRequest,
+  NewAssetBoardingAddressRequest,
   OpenWalletFromPasskeyRequest,
+  PayOnActiveChannelRequest,
+  PromoteVTXORequest,
   ReceiveRequest,
+  RefreshRequest,
   SendRequest,
   SweepWalletRequest,
   UnlockWalletRequest,
 } from './requests.ts';
 import type {
+  AssetBoardingAddress,
+  AssetDeposit,
   Balance,
+  CooperativeExitBatchResult,
   CreateWalletResult,
   DepositResult,
-  ExternalSeedWalletOpenResult,
   ExitResult,
   ExitStatusResult,
   ExitSummaryResult,
+  ExternalSeedWalletOpenResult,
   GetExitPlanResult,
   ListResult,
+  LookupReceiveResult,
   OpenWalletFromPasskeyResult,
+  PayOnActiveChannelResult,
   PrepareSendResult,
+  PromoteVTXOResult,
   ReceiveResult,
+  RefreshResult,
   SendResult,
   SweepWalletResult,
+  UnilateralExitPreview,
   UnlockWalletResult,
 } from './results.ts';
 
@@ -44,7 +61,7 @@ import type {
  * External-seed startup is an additive transport capability;
  * see {@link ExternalSeedWalletClient}.
  */
-export interface WavelengthClient {
+export interface WavelengthClient extends Partial<EmbeddedWalletOperations> {
   /** Resolves once the runtime assets are loaded and the client is usable. */
   ready(): Promise<void>;
   /**
@@ -156,3 +173,36 @@ export interface ExternalSeedWalletClient extends WavelengthClient {
     req: ExternalSeedWalletRequest,
   ): Promise<ExternalSeedWalletOpenResult>;
 }
+
+/** Operations supported by both embedded transports and optional on custom clients. */
+export interface EmbeddedWalletOperations {
+  /** Looks up an invoice by the key passed to receive. */
+  lookupReceive(req: LookupReceiveRequest): Promise<LookupReceiveResult>;
+  /** Opens an Ark channel. Persist the key and reuse it for the same intent. */
+  promoteVTXO(req: PromoteVTXORequest): Promise<PromoteVTXOResult>;
+  /** Pays a Lightning invoice over an existing channel. */
+  payOnActiveChannel(req: PayOnActiveChannelRequest): Promise<PayOnActiveChannelResult>;
+  /** Creates an invoice using existing inbound channel liquidity. */
+  receiveOnActiveChannel(req: ChannelReceiveRequest): Promise<ReceiveResult>;
+  /** Previews or queues a VTXO refresh. A real refresh can incur fees. */
+  refresh(req: RefreshRequest): Promise<RefreshResult>;
+  /** Quotes the entire selection, counting shared transactions once. */
+  previewUnilateralExit(req: GetExitPlanRequest): Promise<UnilateralExitPreview>;
+  /** Queues one cooperative batch. Reconcile unknown outcomes before retrying. */
+  exitBatch(req: CooperativeExitBatchRequest): Promise<CooperativeExitBatchResult>;
+  /** Creates a regtest Taproot Assets boarding address. */
+  newAssetBoardingAddress(req: NewAssetBoardingAddressRequest): Promise<AssetBoardingAddress>;
+  /** Lists the wallet’s asset boarding addresses. */
+  listAssetBoardingAddresses(): Promise<AssetBoardingAddress[]>;
+  /** Scans for asset deposits and returns their current states. */
+  syncAssetDeposits(): Promise<AssetDeposit[]>;
+  /** Lists locally tracked asset deposits. */
+  listAssetDeposits(): Promise<AssetDeposit[]>;
+  /** Boards a confirmed asset deposit in the next round. */
+  boardAssetDeposit(req: BoardAssetDepositRequest): Promise<AssetDeposit>;
+  /** Claims an unboarded deposit to an external Taproot Assets address. */
+  claimAssetDeposit(req: ClaimAssetDepositRequest): Promise<AssetDeposit>;
+}
+
+/** The full client returned by the web and React Native factories. */
+export type EmbeddedWalletClient = ExternalSeedWalletClient & EmbeddedWalletOperations;

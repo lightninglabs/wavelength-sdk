@@ -14,8 +14,8 @@ const doc = apiDocSchema.parse(
   JSON.parse(readFileSync(new URL('../src/data/api/wallet.json', import.meta.url), 'utf8')),
 );
 
-test('wallet.json validates and holds all sixteen methods', () => {
-  expect(doc.methods).toHaveLength(16);
+test('wallet.json validates and holds all twenty-five methods', () => {
+  expect(doc.methods).toHaveLength(25);
   expect(doc.services.map((s) => s.name)).toEqual([
     'WalletService',
     'WalletInspectionService',
@@ -132,4 +132,13 @@ test('goGrpcSample and pythonGrpcSample render enum sample values as identifiers
   expect(go).not.toContain('"LIST_VIEW_ACTIVITY"');
   expect(python).toContain('wallet_pb2.LIST_VIEW_ACTIVITY');
   expect(python).not.toContain('"LIST_VIEW_ACTIVITY"');
+});
+
+test('nested batch and export samples use typed gRPC messages', () => {
+  const batch = doc.methods.find((m) => m.name === 'SubmitExitBatch')!;
+  const exports = doc.methods.find((m) => m.name === 'ExportExits')!;
+  expect(goGrpcSample(batch)).toContain('Selection: &wavewalletrpc.ExitBatchRequest{Outpoints: []string{');
+  expect(pythonGrpcSample(batch)).toContain('selection=wallet_pb2.ExitBatchRequest(outpoints=[');
+  expect(goGrpcSample(exports)).toContain('Exits: []*wavewalletrpc.ExportExitRequest{');
+  expect(pythonGrpcSample(exports)).toContain('exits=[wallet_pb2.ExportExitRequest(outpoint=');
 });
