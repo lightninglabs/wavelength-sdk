@@ -681,3 +681,63 @@ describe('wavewalletdk worker asset integrity', () => {
     ]);
   });
 });
+
+describe('wavewalletdk worker resolveRuntimeAsset', () => {
+  async function loadWorker(locationHref?: string) {
+    const source = await readFile(
+      new URL('./wavewalletdk-worker.js', import.meta.url),
+      'utf8',
+    );
+    const self: Record<string, unknown> = {
+      postMessage: () => undefined,
+      addEventListener: () => undefined,
+      ...(locationHref ? { location: { href: locationHref } } : {}),
+    };
+    const context: Record<string, unknown> = {
+      self,
+      console,
+      URL,
+      Event: class Event {},
+      setTimeout,
+      clearTimeout,
+    };
+    vm.runInNewContext(source, context);
+    return {
+      onmessage: self.onmessage as (event: unknown) => Promise<void>,
+      resolveRuntimeAsset: context.resolveRuntimeAsset as (name: string) => string,
+    };
+  }
+
+  it('resolves relative runtimeBaseUrl against self.location.href', async () => {
+    const w = await loadWorker('https://app.example/nested/wavewalletdk-worker.js');
+
+    await w.onmessage({ data: { $init: { runtimeBaseUrl: '/wavewalletdk/' } } });
+    assert.equal(
+      w.resolveRuntimeAsset('wavewalletdk.wasm'),
+      'https://app.example/wavewalletdk/wavewalletdk.wasm',
+    );
+
+    await w.onmessage({ data: { $init: { runtimeBaseUrl: '/wavewalletdk' } } });
+    assert.equal(
+      w.resolveRuntimeAsset('wavewalletdk.wasm'),
+      'https://app.example/wavewalletdk/wavewalletdk.wasm',
+    );
+
+    await w.onmessage({ data: { $init: { runtimeBaseUrl: './wavewalletdk/' } } });
+    assert.equal(
+      w.resolveRuntimeAsset('wavewalletdk.wasm'),
+      'https://app.example/nested/wavewalletdk/wavewalletdk.wasm',
+    );
+
+    await w.onmessage({
+      data: { $init: { runtimeBaseUrl: 'https://cdn.example/runtime/' } },
+    });
+    assert.equal(
+      w.resolveRuntimeAsset('wavewalletdk.wasm'),
+      'https://cdn.example/runtime/wavewalletdk.wasm',
+    );
+
+    await w.onmessage({ data: { $init: { runtimeBaseUrl: '' } } });
+    assert.equal(w.resolveRuntimeAsset('wavewalletdk.wasm'), 'wavewalletdk.wasm');
+  });
+});

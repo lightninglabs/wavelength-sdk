@@ -21,6 +21,7 @@ import type { WebClientOptions } from '../index.ts';
 import {
   defaultWorkerRuntimeBaseUrl,
   isRuntimeAssetMessage,
+  resolveRuntimeBaseUrl,
 } from '../runtime.ts';
 import {
   assertIntegrityForNetwork,
@@ -111,7 +112,9 @@ export class WorkerWavelengthClient extends BaseWavelengthClient {
   // a whole new one; keeping this in a method is what makes that possible.
   private spawnWorker(): Worker {
     const options = this.options;
-    const base = options.runtimeBaseUrl || defaultWorkerRuntimeBaseUrl();
+    const base =
+      resolveRuntimeBaseUrl(options.runtimeBaseUrl) ||
+      defaultWorkerRuntimeBaseUrl();
     // The worker ships inside the package. new URL(..., import.meta.url) lets the
     // consumer's bundler emit and fingerprint it, so it versions with the SDK and
     // needs no separate hosting; only the daemon binaries live at runtimeBaseUrl.

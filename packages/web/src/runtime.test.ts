@@ -7,6 +7,7 @@ import {
   instantiateRuntimeAsset,
   instantiateWasm,
   loadVerifiedScript,
+  resolveRuntimeAsset,
 } from './runtime.ts';
 import { sha256Sri } from './integrity.ts';
 
@@ -813,6 +814,35 @@ describe('instantiateRuntimeAsset raw path body-read failure', { concurrency: fa
       assert.deepEqual(unhandled, []);
     } finally {
       process.off('unhandledRejection', onUnhandled);
+    }
+  });
+});
+
+describe('resolveRuntimeAsset', () => {
+  it('resolves relative base URLs against document.baseURI', () => {
+    const savedDocument = (globalThis as { document?: unknown }).document;
+    stubGlobal('document', { baseURI: 'https://app.example/wallet/index.html' });
+    try {
+      assert.equal(
+        resolveRuntimeAsset('/wavewalletdk/', 'wavewalletdk.wasm'),
+        'https://app.example/wavewalletdk/wavewalletdk.wasm',
+      );
+      assert.equal(
+        resolveRuntimeAsset('/wavewalletdk', 'wavewalletdk.wasm'),
+        'https://app.example/wavewalletdk/wavewalletdk.wasm',
+      );
+      assert.equal(
+        resolveRuntimeAsset('./wavewalletdk/', 'wavewalletdk.wasm'),
+        'https://app.example/wallet/wavewalletdk/wavewalletdk.wasm',
+      );
+      assert.equal(
+        resolveRuntimeAsset('https://cdn.example/runtime/', 'wavewalletdk.wasm'),
+        'https://cdn.example/runtime/wavewalletdk.wasm',
+      );
+      assert.equal(resolveRuntimeAsset(undefined, 'wavewalletdk.wasm'), 'wavewalletdk.wasm');
+      assert.equal(resolveRuntimeAsset('', 'wavewalletdk.wasm'), 'wavewalletdk.wasm');
+    } finally {
+      stubGlobal('document', savedDocument);
     }
   });
 });
