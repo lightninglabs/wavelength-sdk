@@ -87,10 +87,16 @@ function resolveRuntimeAsset(name) {
   if (!runtimeBaseUrl) {
     return name;
   }
-  return new URL(
-    name,
-    runtimeBaseUrl.endsWith("/") ? runtimeBaseUrl : runtimeBaseUrl + "/",
-  ).href;
+  let base = runtimeBaseUrl;
+  if (typeof self !== "undefined" && self.location?.href) {
+    try {
+      base = new URL(runtimeBaseUrl, self.location.href).href;
+    } catch {
+      // Fall through to the URL constructor below (for example when the
+      // worker itself runs from a blob: URL).
+    }
+  }
+  return new URL(name, base.endsWith("/") ? base : base + "/").href;
 }
 
 // Mirrors runtimeAssetError in packages/web/src/runtime.ts, hand-copied

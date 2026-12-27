@@ -15,9 +15,27 @@ import type { RuntimeDigests } from './integrity.ts';
 import { RUNTIME_ASSETS } from './runtime-manifest.ts';
 
 /**
+ * Resolves an optional runtimeBaseUrl to an absolute URL against
+ * document.baseURI when available. Returns an empty string when base is unset,
+ * or the original base when no document.baseURI is present (for example outside
+ * a browser DOM).
+ */
+export function resolveRuntimeBaseUrl(base: string | undefined): string {
+  if (!base) {
+    return '';
+  }
+  if (typeof document !== 'undefined' && document.baseURI) {
+    return new URL(base, document.baseURI).href;
+  }
+
+  return base;
+}
+
+/**
  * Resolves a runtime asset name against an optional base URL. With no base the
  * bare name is returned so it resolves relative to the page; otherwise the name
- * is resolved against the base (a trailing slash is added when missing).
+ * is resolved against the base (relative bases resolve against document.baseURI
+ * when available, and a trailing slash is added when missing).
  */
 export function resolveRuntimeAsset(
   base: string | undefined,
@@ -26,8 +44,12 @@ export function resolveRuntimeAsset(
   if (!base) {
     return name;
   }
+  const resolvedBase = resolveRuntimeBaseUrl(base);
 
-  return new URL(name, base.endsWith('/') ? base : base + '/').href;
+  return new URL(
+    name,
+    resolvedBase.endsWith('/') ? resolvedBase : resolvedBase + '/',
+  ).href;
 }
 
 /**

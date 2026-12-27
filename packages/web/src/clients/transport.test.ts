@@ -3146,3 +3146,58 @@ describe('runtime integrity option', () => {
     return { state, navigator: { locks } };
   }
 });
+
+describe('WorkerWavelengthClient runtimeBaseUrl', () => {
+  it('resolves relative runtimeBaseUrl against document.baseURI in $init', async () => {
+    const { WorkerWavelengthClient } = await import('./worker.ts');
+    const savedWorker = (globalThis as { Worker?: unknown }).Worker;
+    const savedDocument = (globalThis as { document?: unknown }).document;
+    Object.defineProperty(globalThis, 'Worker', {
+      configurable: true,
+      value: FakeWorker,
+    });
+    Object.defineProperty(globalThis, 'document', {
+      configurable: true,
+      value: { baseURI: 'https://app.example/wallet/index.html' },
+    });
+
+    try {
+      const rootRelative = new WorkerWavelengthClient({
+        runtimeBaseUrl: '/wavewalletdk/',
+      });
+      const rootInit = FakeWorker.latest?.messages[0]?.$init as
+        | { runtimeBaseUrl?: string }
+        | undefined;
+      assert.equal(rootInit?.runtimeBaseUrl, 'https://app.example/wavewalletdk/');
+      rootRelative.dispose();
+
+      const dotRelative = new WorkerWavelengthClient({
+        runtimeBaseUrl: './wavewalletdk',
+      });
+      const dotInit = FakeWorker.latest?.messages[0]?.$init as
+        | { runtimeBaseUrl?: string }
+        | undefined;
+      assert.equal(
+        dotInit?.runtimeBaseUrl,
+        'https://app.example/wallet/wavewalletdk',
+      );
+      dotRelative.dispose();
+
+      const unset = new WorkerWavelengthClient();
+      const unsetInit = FakeWorker.latest?.messages[0]?.$init as
+        | { runtimeBaseUrl?: string }
+        | undefined;
+      assert.equal(unsetInit?.runtimeBaseUrl, 'https://app.example/wallet/');
+      unset.dispose();
+    } finally {
+      Object.defineProperty(globalThis, 'Worker', {
+        configurable: true,
+        value: savedWorker,
+      });
+      Object.defineProperty(globalThis, 'document', {
+        configurable: true,
+        value: savedDocument,
+      });
+    }
+  });
+});
